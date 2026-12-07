@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1f1b">
+<title>Salah Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230d4a47'/%3E%3Cpath d='M36 5a11 11 0 1 0 0 20 8.5 8.5 0 1 1 0-20z' fill='%23f0c050'/%3E%3Cpath d='M19 56V45q0-13 13-15 13 2 13 15v11zM11 56V38l2.5-6 2.5 6v18zM48 56V38l2.5-6 2.5 6v18z' fill='%23fff3d0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Poppins:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#0b1f1b;--bg2:#12323a;--gold:#e3b94f;--ink:#f2f7f4;--mut:#9db5ab;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);
+--fh:"Playfair Display",Georgia,serif;--fb:"Poppins",system-ui,sans-serif;--bounce:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;color:var(--ink);font:15px/1.45 var(--fb);min-height:100vh;overflow-x:hidden}
+button{font-family:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* splash */
+#splash,#nameScr{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#1c5a4c,#0b1f1b 70%);transition:opacity .45s,transform .45s}
+#splash.out,#nameScr.out{opacity:0;transform:scale(1.08);pointer-events:none}
+#splash svg{width:120px;height:120px;animation:logoIn 1s var(--bounce) both}
+@keyframes logoIn{0%{transform:scale(0) rotate(-30deg)}30%{transform:scale(.8) rotate(0)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+#splash .moon{transform-origin:30px 14px;animation:moonArc 1s .25s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes moonArc{0%{transform:translate(-26px,-30px) rotate(-70deg);opacity:0}100%{transform:none;opacity:1}}
+#splash h1{font:800 34px var(--fh);margin:16px 0 2px;letter-spacing:.5px}
+#splash h1 span{display:inline-block;animation:letter .5s var(--bounce) both}
+@keyframes letter{0%{transform:translateY(24px) scale(.6,1.4);opacity:0}100%{transform:none;opacity:1}}
+#splash p{color:var(--gold);font:400 24px var(--fh);margin:0;animation:fade .6s 1s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#nameScr{background:linear-gradient(160deg,#0b1f1b,#1b3f5a)}
+.nbox{width:100%;max-width:340px;animation:rise .6s var(--bounce) both}
+@keyframes rise{from{transform:translateY(40px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.nbox h2{font:800 28px var(--fh);margin:0 0 6px}
+.nbox p{color:var(--mut);margin:0 0 18px}
+.nbox input{width:100%;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 17px var(--fb);text-align:center}
+.btn{margin-top:14px;width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#e3b94f,#f0a23a);color:#201500;font:600 16px var(--fb);cursor:pointer;transition:transform .15s var(--bounce)}
+.btn:active{transform:scale(.94,.9)}
+.nbox.bad input{animation:shake .4s}
+/* app */
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 30px}
+#app{display:none}#app.on{display:block}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top svg{width:44px;height:44px;flex:none}
+.hi{font:700 22px/1.15 var(--fh);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.hi small{display:block;font:400 12.5px var(--fb);color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px;backdrop-filter:blur(6px)}
+.datebar{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.datebar button,.mnav button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px;cursor:pointer}
+.datebar button:disabled,.mnav button:disabled{opacity:.3}
+.dt{text-align:center;flex:1}.dt b{display:block;font:700 19px var(--fh)}.dt span{font-size:12.5px;color:var(--mut)}
+#goToday{display:block;margin:8px auto 0;background:none;border:0;color:var(--gold);font-weight:600;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 4px}
+.stats b{display:block;font:700 24px var(--fh);color:var(--gold)}.stats b.neg{color:#ff8a7a}
+.stats span{font-size:11.5px;color:var(--mut)}
+.pop{animation:numPop .5s var(--bounce)}
+@keyframes numPop{0%{transform:scale(1)}30%{transform:scale(1.3,.8)}60%{transform:scale(.9,1.15)}100%{transform:scale(1)}}
+/* prayer blocks */
+.pb{border-radius:22px;padding:14px;margin-bottom:12px;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.28);position:relative;overflow:hidden;animation:rise .55s var(--bounce) both;transition:transform .25s var(--bounce),box-shadow .25s}
+.pb.lit{transform:scale(1.02);box-shadow:0 0 0 2px rgba(255,255,255,.7),0 12px 30px rgba(0,0,0,.4)}
+.pb.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-12px) rotate(-1deg)}35%{transform:translateX(10px) rotate(1deg)}55%{transform:translateX(-7px)}75%{transform:translateX(4px)}}
+.pb.fajr{background:linear-gradient(135deg,#4a3fa8,#d9779f)}
+.pb.zohr{background:linear-gradient(135deg,#c98a12,#ee6f2d)}
+.pb.asr{background:linear-gradient(135deg,#12877c,#4cc27a)}
+.pb.maghrib{background:linear-gradient(135deg,#e04c3a,#8e2a78)}
+.pb.isha{background:linear-gradient(135deg,#17265f,#3558c9)}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ph b{font:800 24px var(--fh);text-shadow:0 2px 6px rgba(0,0,0,.25)}
+.ph span{background:rgba(0,0,0,.25);border-radius:20px;padding:3px 11px;font:600 13px var(--fb);min-width:54px;text-align:center}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.chip{border:0;border-radius:14px;padding:9px 2px 8px;background:rgba(255,255,255,.2);font:600 13px/1.2 var(--fb);cursor:pointer;transition:transform .12s ease-in,background .2s}
+.chip small{display:block;font:500 12px var(--fb);opacity:.9;margin-top:2px}
+.chip:active{transform:scale(.88,.8)}
+.chip.on{background:#fff;color:#1b2a2a}
+.chip.on[data-s=j]{color:#0b6b45}.chip.on[data-s=t]{color:#12706b}.chip.on[data-s=q]{color:#a96b00}.chip.on[data-s=m]{color:#c2261b}
+.chip.sq{animation:sq .55s}
+@keyframes sq{0%{transform:scale(1)}20%{transform:scale(.82,.7)}50%{transform:scale(1.25,1.3)}72%{transform:scale(.94,.97)}100%{transform:scale(1)}}
+/* floaters */
+.fl{position:fixed;z-index:80;pointer-events:none;font:800 26px var(--fh);animation:fx .9s linear forwards}
+.fl i{display:block;font-style:normal;text-shadow:0 2px 8px rgba(0,0,0,.5);animation:fy .9s cubic-bezier(.15,.8,.35,1) forwards}
+.fl.dot{width:9px;height:9px;border-radius:50%}.fl.dot i{width:9px;height:9px;border-radius:50%;background:inherit}
+@keyframes fx{to{transform:translateX(var(--dx))}}
+@keyframes fy{0%{transform:translateY(0) scale(.4,1.5);opacity:1}30%{transform:translateY(calc(var(--dy)*.8)) scale(1.35,.85)}100%{transform:translateY(var(--dy)) scale(1);opacity:0}}
+/* month */
+.mt{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.mt b{font:700 17px var(--fh)}.mnav{display:flex;gap:6px}.mnav button{width:34px;height:34px;font-size:16px}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow span{text-align:center;font-size:11px;color:var(--mut)}
+.cell{aspect-ratio:1;border-radius:10px;border:1.5px solid transparent;background:rgba(255,255,255,.06);font-size:13px;cursor:pointer;position:relative;padding:0;transition:transform .15s var(--bounce)}
+.cell:active{transform:scale(.88)}
+.cell.e{background:none;border:0;cursor:default}.cell.f{opacity:.3}
+.cell.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.cell.m::after{content:"";position:absolute;bottom:3px;left:50%;margin-left:-2.5px;width:5px;height:5px;border-radius:50%;background:#ff6b5a}
+.note{font-size:12px;color:var(--mut);margin:10px 0 0}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button,.tools label{flex:1;min-width:130px;text-align:center;border:1px solid var(--line);background:var(--card);padding:10px;border-radius:12px;font:600 14px var(--fb);cursor:pointer}
+.tools input{display:none}
+.rules{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);text-align:center}
+footer{text-align:center;color:var(--mut);font-size:12px;opacity:.7;margin-top:6px}
+
+.wrap{padding-bottom:108px}
+.view{display:none}.view.on{display:block;animation:rise .45s var(--bounce) both}
+nav{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:calc(100% - 24px);max-width:536px;display:grid;grid-template-columns:repeat(5,1fr);direction:ltr;background:rgba(12,32,30,.93);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:22px;padding:6px;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+nav .indc{position:absolute;top:6px;bottom:6px;left:6px;width:calc(20% - 2.4px);background:rgba(227,185,79,.15);border-radius:16px;transition:transform .4s var(--bounce)}
+nav button{background:none;border:0;padding:7px 0 5px;display:flex;flex-direction:column;align-items:center;gap:2px;font:500 11px var(--fb);color:var(--mut);cursor:pointer;position:relative;transition:color .2s}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s ease-in}
+nav button:active svg{transform:scale(.8,.68)}
+nav button.on{color:var(--gold)}nav button.on svg{animation:hop .55s}
+@keyframes hop{0%{transform:translateY(0) scale(1)}20%{transform:translateY(2px) scale(1.2,.72)}55%{transform:translateY(-9px) scale(.9,1.18)}80%{transform:translateY(0) scale(1.12,.88)}100%{transform:none}}
+.cardT{font:700 17px var(--fh);margin-bottom:10px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:170px}
+.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.bar span,.bar em{font:500 11px var(--fb);color:var(--mut);font-style:normal;height:17px}
+.bar i{display:block;width:100%;border-radius:9px 9px 4px 4px;background:linear-gradient(#5dffb0,#2f9f7a);transform-origin:bottom;animation:grow .8s var(--bounce) both}
+.bar i.neg{background:linear-gradient(#ff8a7a,#c2261b)}
+@keyframes grow{0%{transform:scaleY(0)}60%{transform:scaleY(1.12,1.12)}100%{transform:scaleY(1)}}
+.ar{display:flex;align-items:center;gap:10px;margin:10px 0}.ar b{width:74px;font:700 15px var(--fh)}.ar span{width:42px;text-align:end;font-size:13px}
+.meter{flex:1;height:11px;border-radius:7px;background:rgba(255,255,255,.1);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:7px;transform-origin:left;animation:growx .9s var(--bounce) both}
+@keyframes growx{0%{transform:scaleX(0)}65%{transform:scaleX(1.06)}100%{transform:scaleX(1)}}
+.lb{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:16px;background:rgba(255,255,255,.06);margin-bottom:8px;animation:rise .5s var(--bounce) both}
+.lb.me{outline:2px solid var(--gold);background:rgba(227,185,79,.12)}
+.lb .rk{font:800 20px var(--fh);width:34px;text-align:center}.lb .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.lb .pt{font:700 19px var(--fh);color:var(--gold)}.lb .pt.neg{color:#ff8a7a}
+.lb .x{border:0;background:rgba(255,255,255,.1);border-radius:8px;width:26px;height:26px;cursor:pointer}
+.set{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--line)}.set:first-child{border:0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button,.mini{border:1px solid var(--line);background:var(--card);padding:8px 11px;border-radius:11px;font:600 12.5px var(--fb);cursor:pointer;transition:transform .12s ease-in}
+.seg button:active,.mini:active{transform:scale(.9,.82)}
+.seg button.on{background:var(--gold);color:#201500;border-color:var(--gold)}
+.mini.danger{color:#ff8a7a;border-color:rgba(255,107,90,.45);width:100%;padding:12px}
+
+.cell{aspect-ratio:auto;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;color:#fff;animation:cpop .45s var(--bounce) both;overflow:hidden}
+.cell b{font:600 11px var(--fb);opacity:.9}.cell .em{font-size:20px;height:25px}.cell .cn{font-size:9.5px;white-space:nowrap;font-weight:600}
+.cn u,.cn s{text-decoration:none}.cn u{color:#b8ffd9}.cn s{color:#ffb3a8}
+.cell.tc5{background:linear-gradient(135deg,#f3c548,#ee7d27)}.cell.tc4{background:linear-gradient(135deg,#f0762a,#bd2a35)}
+.cell.tc3{background:linear-gradient(135deg,#2fae82,#14614c)}.cell.tc2{background:linear-gradient(135deg,#3a95a3,#27576c)}.cell.tc1{background:linear-gradient(135deg,#8c3b43,#5c2631)}
+.cell.tc5 .cn u,.cell.tc5 .cn s{color:#3a1f00}
+.cell.sel .em{animation:hop .6s}
+@keyframes cpop{0%{transform:scale(.4,.6);opacity:0}60%{transform:scale(1.12,.94);opacity:1}100%{transform:none;opacity:1}}
+.lg{font-size:12px;color:var(--mut);margin-top:10px;text-align:center;line-height:1.8}
+.dr{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);animation:cpop .4s var(--bounce) both}
+.dr b{width:74px;font:700 15px var(--fh)}.dr span{flex:1;font-weight:600}.dr em{font-style:normal;font-weight:700}
+.clk{background:linear-gradient(135deg,rgba(227,185,79,.18),rgba(255,255,255,.05))}
+.clkTop{display:flex;align-items:center;gap:14px}
+.an{width:98px;height:98px;flex:none}.an .face{fill:rgba(255,255,255,.05);stroke:rgba(227,185,79,.75);stroke-width:2}
+.an .tk{fill:none;stroke:var(--gold);stroke-width:4;stroke-dasharray:1.4 21.64;transform:rotate(-90deg);transform-origin:50px 50px;transform-box:view-box}
+.an line{stroke-linecap:round;transform-origin:50px 50px;transform-box:view-box}
+.an .hh{stroke:var(--ink);stroke-width:4}.an .mh{stroke:var(--ink);stroke-width:3}.an .sh{stroke:#ff6b5a;stroke-width:1.6}
+.an .sh.go{transition:transform .3s cubic-bezier(.4,2.4,.6,1)}
+.big{font:700 25px var(--fh);font-variant-numeric:tabular-nums}
+.nx2 span{display:block;font-size:12px;color:var(--mut)}.nx2 b{font:800 22px var(--fh);color:var(--gold);margin-inline-end:8px}
+.nx2 em{font:600 17px var(--fb);font-style:normal;font-variant-numeric:tabular-nums}
+.times{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:12px;text-align:center;direction:ltr}
+.tm{border-radius:12px;padding:7px 1px;background:rgba(255,255,255,.07)}
+.tm span{display:block;color:var(--mut);font-size:10.5px}.tm b{display:block;font:700 13.5px var(--fb)}.tm small{font-size:9.5px;color:var(--mut)}
+.tm.sr{opacity:.65}.tm.nx{background:rgba(227,185,79,.28);box-shadow:0 0 0 1.5px var(--gold) inset;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07,1.1)}}
+.cityRow{display:flex;gap:8px;margin-top:10px}.cityRow select{flex:1;padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 13px var(--fb)}
+select option{color:#000}
+
+nav{grid-template-columns:repeat(6,1fr)}nav .indc{width:calc(16.666% - 2px)}
+nav button{font-size:9.5px}nav svg{width:22px;height:22px}
+.tm{cursor:pointer;transition:transform .12s ease-in}.tm.sr{cursor:default}.tm:not(.sr):active{transform:scale(.88,.8)}
+.tr{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.tr:first-child{border:0}.tr b{width:74px;font:700 16px var(--fh)}
+.tbtn{flex:1;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 12px;font:700 20px var(--fb);cursor:pointer;display:flex;align-items:baseline;gap:6px;transition:transform .12s ease-in}
+.tbtn small{font-size:11px;color:var(--mut)}.tbtn i{margin-inline-start:auto;font:500 11px var(--fb);font-style:normal;color:var(--gold)}.tbtn:active{transform:scale(.94,.86)}
+.bell{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:20px;cursor:pointer;transform-origin:50% 12%}
+.bell.on{background:rgba(227,185,79,.22);border-color:var(--gold)}.bell.wig{animation:ring .7s}
+.mini.on{background:var(--gold);color:#201500;border-color:var(--gold)}select.mini{color:var(--ink)}
+.aov{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:none;place-items:center;padding:24px}
+.abox{background:linear-gradient(160deg,#1c5a4c,#12323a);border:1px solid var(--line);border-radius:24px;padding:24px;text-align:center;max-width:340px;width:100%;animation:rise .5s var(--bounce)}
+.abox h3{font:800 26px var(--fh);margin:6px 0}.abox p{color:var(--mut);margin:0 0 14px}
+.abox input[type=time]{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 24px var(--fb);text-align:center;color-scheme:dark}
+.bell2{font-size:56px;display:inline-block;transform-origin:50% 10%;animation:ring 1s infinite}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(-25deg) scale(1.15)}20%{transform:rotate(22deg)}30%{transform:rotate(-16deg)}40%{transform:rotate(12deg)}50%{transform:rotate(-6deg)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
+
+/* ===== v2: new look, themes, motion ===== */
+:root{--bg1:#06161a;--bg2:#0d2b36;--gold:#f2c14e;--g1:#f2c14e;--g2:#f08a3a;--glow:rgba(242,193,78,.16);--mut:#a5bdb4;--o1:rgba(34,197,138,.36);--o2:rgba(56,132,255,.28);--o3:rgba(242,193,78,.18)}
+[data-theme=night]{--bg1:#060a1d;--bg2:#171a52;--gold:#9db8ff;--g1:#9db8ff;--g2:#7a6bff;--glow:rgba(157,184,255,.17);--o1:rgba(110,90,255,.38);--o2:rgba(40,160,255,.28);--o3:rgba(255,120,200,.16)}
+[data-theme=dawn]{--bg1:#220f1c;--bg2:#4a2030;--gold:#ffb86b;--g1:#ffb86b;--g2:#ff6f61;--glow:rgba(255,184,107,.17);--o1:rgba(255,111,97,.34);--o2:rgba(255,184,107,.28);--o3:rgba(200,90,200,.2)}
+body{background:linear-gradient(165deg,var(--bg1),var(--bg2)) fixed}
+body::before{content:"";position:fixed;inset:-15%;z-index:-2;pointer-events:none;background:radial-gradient(38% 32% at 18% 22%,var(--o1),transparent 70%),radial-gradient(34% 30% at 82% 68%,var(--o2),transparent 70%),radial-gradient(30% 28% at 62% 12%,var(--o3),transparent 70%);animation:aur 26s ease-in-out infinite alternate}
+@keyframes aur{0%{transform:translate3d(-3%,-2%,0) scale(1) rotate(0)}100%{transform:translate3d(4%,3%,0) scale(1.18) rotate(7deg)}}
+#sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.star{position:absolute;border-radius:50%;background:#fff;opacity:.15;animation:tw 3.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.08;transform:scale(.7)}50%{opacity:.85;transform:scale(1.25)}}
+.card{background:linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border-radius:22px;box-shadow:0 12px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14)}
+.view.on>.card,.view.on>.lg{animation:cardIn .65s var(--bounce) both}
+.view.on>.card:nth-child(2){animation-delay:.07s}.view.on>.card:nth-child(3){animation-delay:.14s}.view.on>.card:nth-child(4){animation-delay:.21s}.view.on>.card:nth-child(5){animation-delay:.28s}
+@keyframes cardIn{0%{opacity:0;transform:translateY(26px) scale(.94)}100%{opacity:1;transform:none}}
+.btn{background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 8px 22px var(--glow)}
+.btn,.chip,.mini,.tbtn,.seg button,.stk,.bell,.tools button,.tools label{position:relative;overflow:hidden}
+.mini.on,.seg button.on{background:var(--gold);border-color:var(--gold)}
+nav .indc{background:var(--glow)}nav button.on{color:var(--gold)}
+.clk{background:linear-gradient(135deg,var(--glow),rgba(255,255,255,.05))}
+ins.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.42);transform:scale(0);opacity:.9;animation:rip .65s ease-out forwards;pointer-events:none;text-decoration:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.pb>*{position:relative;z-index:1}
+.pb::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.26),transparent 55%);pointer-events:none}
+.pb.dn{box-shadow:0 0 0 1.5px rgba(255,255,255,.5),0 12px 32px rgba(0,0,0,.35),0 0 26px rgba(255,255,255,.2)}
+.pb.dn .ph b::after{content:" ✓";font-size:.75em;opacity:.9}
+.chip::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-130%);pointer-events:none}
+.chip.on::after{animation:sheen 1.1s .05s}
+@keyframes sheen{to{transform:translateX(130%)}}
+/* stats, streak blocks, xp */
+.stats2{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.stats2>div,.stk{background:rgba(255,255,255,.07);border:1.5px solid transparent;border-radius:16px;padding:14px 6px 10px;position:relative}
+.stats2 b{display:block;font:700 28px var(--fh);color:var(--gold)}.stats2 b.neg{color:#ff8a7a}
+.stats2 span{font-size:11.5px;color:var(--mut)}
+.stk{cursor:pointer;color:inherit;font-family:inherit;transition:transform .15s var(--bounce),border-color .2s,background .2s}
+.stk:active{transform:scale(.94,.9)}
+.stk.on{border-color:var(--gold);background:linear-gradient(145deg,var(--glow),rgba(255,255,255,.05));box-shadow:0 0 22px var(--glow)}
+.stk.on::after{content:"✓";position:absolute;top:6px;inset-inline-end:10px;font-size:12px;color:var(--gold)}
+.stk .fi{position:absolute;top:6px;inset-inline-start:9px;font-style:normal;font-size:15px;opacity:.9}
+.stk.on .fi{animation:flame 1.6s ease-in-out infinite}
+.xp{margin-top:12px}.xpt{display:flex;justify-content:space-between;gap:8px;font:600 13px var(--fb);margin-bottom:6px}.xpt span{color:var(--mut);font-weight:500}
+.xpbar{height:12px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--g2),var(--g1));transition:width 1s var(--bounce);position:relative;overflow:hidden}
+.xpbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:xps 2.4s linear infinite;transform:translateX(-100%)}
+@keyframes xps{to{transform:translateX(100%)}}
+/* toast */
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99;width:calc(100% - 24px);max-width:420px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(14,30,34,.96);border:1px solid var(--gold);box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 26px var(--glow);animation:tIn .6s var(--bounce)}
+.toast.out{animation:tOut .45s ease-in forwards}
+.toast .e{font-size:30px;animation:flame 1.4s infinite}.toast b{display:block;font:700 15px var(--fb)}.toast small{color:var(--mut);font-size:12.5px}
+@keyframes tIn{0%{transform:translateY(-80px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+@keyframes tOut{to{transform:translateY(-60px) scale(.9);opacity:0}}
+/* leaderboard, hero, badges */
+.hero{display:flex;align-items:center;gap:14px}
+.hRing{width:76px;height:76px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--gold) var(--pc,0%),rgba(255,255,255,.14) 0);position:relative}
+.hRing::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--bg2)}
+.hRing b{position:relative;font:800 28px var(--fh)}
+.hT{flex:1;min-width:0}.hT b{display:block;font:800 21px var(--fh)}.hT small{display:block;color:var(--mut);font-size:12.5px}
+.badges{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.bdg{border-radius:16px;padding:12px 8px;text-align:center;background:rgba(255,255,255,.07);border:1px solid var(--line);animation:cpop .5s var(--bounce) both}
+.bdg .e{display:block;font-size:30px;margin-bottom:2px}.bdg b{display:block;font:700 13.5px var(--fb)}.bdg small{display:block;font-size:11px;color:var(--mut)}
+.bdg.on{background:linear-gradient(145deg,var(--glow),rgba(255,255,255,.06));border-color:var(--gold)}.bdg.on .e{animation:hop 3s 1s infinite}
+.bdg.off{opacity:.55;filter:grayscale(.6)}
+.lb .lv{font:600 11px var(--fb);background:rgba(255,255,255,.12);border-radius:10px;padding:2px 8px;color:var(--mut)}
+
+/* ===== v3: refined progress card, streak card, engagement, analysis ===== */
+.prog{--acr:127,168,184;position:relative;margin-top:14px;padding:14px 16px;border-radius:18px;color:#fff;overflow:hidden;background:linear-gradient(135deg,rgba(var(--acr),.26),rgba(var(--acr),.05) 62%),rgba(8,20,24,.55);border:1px solid rgba(var(--acr),.45);box-shadow:0 10px 28px rgba(0,0,0,.3),0 0 26px rgba(var(--acr),.13);transition:background .6s,border-color .6s,box-shadow .6s}
+.prog.t1{--acr:255,138,60}.prog.t2{--acr:255,176,32}.prog.t3{--acr:46,211,160}.prog.t4{--acr:124,140,255}.prog.t5{--acr:255,213,74}.prog.qa{--acr:90,184,216}.prog.mi{--acr:176,108,216}
+.pgRow{display:flex;align-items:center;gap:14px}
+.pgRing{width:58px;height:58px;flex:none;overflow:visible}
+.pgRing circle{transition:stroke .5s}
+.pgT{flex:1;min-width:0}.pgT small{display:block;font:600 11px var(--fb);letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.pgT b{display:block;font:800 20px/1.2 var(--fh);margin-top:1px}
+.pgEmo{font-size:26px;line-height:1;flex:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+.pgMsg{margin:12px 0 0;padding-inline-start:12px;border-inline-start:3px solid rgb(var(--acr));font:500 13.5px/1.6 var(--fb);color:rgba(255,255,255,.95)}
+.pgMsg.swap{animation:msgIn .6s var(--bounce)}
+@keyframes msgIn{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
+.stats2{grid-template-columns:1fr 1fr}
+.skCard{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:16px}
+.skFlame{font-size:44px;line-height:1;filter:drop-shadow(0 4px 14px rgba(255,120,40,.55));animation:flame 1.8s ease-in-out infinite;transform-origin:50% 90%}
+.skCard.z .skFlame{filter:grayscale(1);opacity:.5;animation:none}
+.skM{flex:1;min-width:0}.skT b{font:800 40px/1 var(--fh);color:var(--gold)}.skT span{margin-inline-start:7px;font:600 14px var(--fb);color:var(--mut)}
+.skM small{display:block;font-size:12px;color:var(--mut)}.skM small:first-of-type{color:var(--ink);font-weight:600;margin-top:2px}
+.skWeek{display:flex;width:100%;justify-content:space-between;margin-top:8px;direction:ltr}
+.skWeek div{flex:1;text-align:center}.skWeek span{display:block;font:600 10px var(--fb);color:var(--mut);margin-top:3px}
+.skWeek i{display:grid;place-items:center;width:24px;height:24px;margin:0 auto;border-radius:50%;border:2px solid rgba(255,255,255,.2);font-style:normal;font-size:12px;color:transparent}
+.skWeek i.f{background:linear-gradient(135deg,var(--g1),var(--g2));border-color:transparent;color:#201500;animation:dotIn .5s var(--bounce) both}
+.skWeek i.t{border-style:dashed;border-color:var(--gold)}
+@keyframes dotIn{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+.nd{border-radius:14px;padding:11px 13px;margin-bottom:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:13.5px}
+.nd p{margin:0}.nd b{display:block;margin-bottom:3px}.nd+.nd{margin-top:-4px}
+.nd.warn{background:rgba(255,160,60,.14);border-color:rgba(255,160,60,.5)}.nd.ok{background:rgba(60,200,140,.13);border-color:rgba(60,200,140,.45)}
+.nd.risk{background:rgba(255,90,70,.13);border-color:rgba(255,90,70,.5);animation:riskp 2.4s ease-in-out infinite}
+@keyframes riskp{0%,100%{box-shadow:0 0 0 0 rgba(255,90,70,0)}50%{box-shadow:0 0 18px 0 rgba(255,90,70,.3)}}
+.pdcs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pdc{border:0;border-radius:20px;padding:7px 15px;background:linear-gradient(135deg,var(--g1),var(--g2));color:#201500;font:700 12.5px var(--fb);cursor:pointer;position:relative;overflow:hidden}
+.pb.pulse{outline:3px solid rgba(255,255,255,.9);outline-offset:3px;box-shadow:0 0 34px rgba(255,255,255,.55)}
+.ms{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px}.ms+.ms{border-top:1px solid var(--line)}
+.ms .mk{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.3);display:grid;place-items:center;font-style:normal;font-size:13px;color:#201500;flex:none;transition:all .3s var(--bounce)}
+.ms.on .mk{background:linear-gradient(135deg,var(--g1),var(--g2));border-color:transparent;transform:scale(1.1)}
+.ms.on span{opacity:.55;text-decoration:line-through}.ms span{flex:1}
+.ms em{font:600 10.5px var(--fb);font-style:normal;border-radius:10px;padding:2px 9px;background:rgba(255,255,255,.1)}
+.ms em.easy{color:#7dffb5}.ms em.med{color:#ffd466}.ms em.hard{color:#ff8a7a}
+.msDone{text-align:center;margin:8px 0 0;font-weight:700;color:var(--gold);animation:cpop .5s var(--bounce)}
+.wk{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.rmd p{font:italic 500 16px/1.65 var(--fh);margin:0 0 8px}.rmd small{color:var(--gold);font-size:12px;font-weight:600}
+/* analysis */
+.anSeg{display:grid;grid-template-columns:repeat(4,1fr)}.anSeg button{padding:9px 2px;text-align:center}
+.anNav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.anNav button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;cursor:pointer}.anNav button:disabled{opacity:.3}
+.anNav b{font:700 16px var(--fh);text-align:center}
+.anTop{display:flex;align-items:center;gap:14px;margin-bottom:14px}.sc{width:84px;height:84px}.sc b{font-size:26px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpis div{background:rgba(255,255,255,.07);border-radius:14px;padding:10px 4px;text-align:center}
+.kpis b{display:block;font:700 20px var(--fh);color:var(--gold)}.kpis span{font-size:10.5px;color:var(--mut)}
+.bars.dense{gap:2px}.bars.dense .bar span{visibility:hidden}.bars.sm{height:130px}
+.bar em{white-space:nowrap}.bar.fu{opacity:.25}.bar.cur i{box-shadow:0 0 14px var(--glow)}
+.bar.hi i{background:linear-gradient(var(--g1),var(--g2))}.bar.lo i{background:linear-gradient(#ff8a7a,#c2261b)}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-auto-columns:1fr;gap:2px}
+.heat i{display:block;aspect-ratio:1;border-radius:2px;background:rgba(255,255,255,.07)}
+.heat i.c1{background:#8c3b43}.heat i.c2{background:#3a95a3}.heat i.c3{background:#2fae82}.heat i.c4{background:#f0762a}.heat i.c5{background:#f3c548}.heat i.fu{background:transparent}
+.stack{flex:1;height:12px;border-radius:7px;background:rgba(255,255,255,.1);overflow:hidden;display:flex}.stack i{display:block;height:100%}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--mut);margin-top:8px}.lgd i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px}
+.ins{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:13.5px}.ins+.ins{border-top:1px solid var(--line)}.ins em{font-style:normal;font-size:18px;line-height:1.2}
+.rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;font-size:13.5px}.rec+.rec{border-top:1px solid var(--line)}
+.rec b{color:var(--gold);text-align:end;font-weight:700}.rec small{display:block;color:var(--mut);font-size:11px;text-align:end;font-weight:400}
+
+/* ===== v4: themes, missions tab, quests ===== */
+[data-theme=royal]{--bg1:#0b0620;--bg2:#2a1a6e;--gold:#d8b4ff;--g1:#d8b4ff;--g2:#8b6bff;--glow:rgba(200,160,255,.17);--o1:rgba(150,90,255,.4);--o2:rgba(90,120,255,.28);--o3:rgba(255,120,220,.18)}
+[data-theme=ocean]{--bg1:#031a24;--bg2:#0b4f66;--gold:#6fe6ff;--g1:#6fe6ff;--g2:#2d9cff;--glow:rgba(111,230,255,.17);--o1:rgba(0,190,220,.38);--o2:rgba(40,110,255,.3);--o3:rgba(100,255,200,.16)}
+[data-theme=desert]{--bg1:#1e1405;--bg2:#4a3510;--gold:#f2c46a;--g1:#f2c46a;--g2:#d98a2b;--glow:rgba(242,196,106,.17);--o1:rgba(230,160,50,.34);--o2:rgba(200,100,40,.26);--o3:rgba(255,220,140,.16)}
+[data-theme=rose]{--bg1:#250818;--bg2:#5a1646;--gold:#ff9ec4;--g1:#ff9ec4;--g2:#e0457b;--glow:rgba(255,158,196,.17);--o1:rgba(224,69,123,.38);--o2:rgba(160,60,220,.28);--o3:rgba(255,180,120,.16)}
+nav{grid-template-columns:repeat(6,1fr)}nav .indc{width:calc(16.6667% - 2px)}nav button{font-size:9.4px}nav svg{width:21px;height:21px}
+.seg button.lk{opacity:.6}.seg button.lk::before{content:"🔒 "}
+.ms b{font:700 12px var(--fb);color:var(--gold);min-width:30px;text-align:end}
+.msGo{width:100%;margin-top:10px;padding:10px;text-align:center}
+.q{display:flex;align-items:center;gap:12px;padding:11px 0}.q+.q{border-top:1px solid var(--line)}
+.q .qi{font-style:normal;font-size:26px;width:36px;text-align:center;flex:none}
+.q .qm{flex:1;min-width:0}.q .qm b{display:block;font:600 13.5px/1.3 var(--fb)}.q .qm small{display:block;font-size:11.5px;color:var(--mut);margin-top:4px}
+.q .xpbar{height:8px;margin-top:6px}
+.q em{font:700 12px var(--fb);font-style:normal;color:#201500;border-radius:12px;padding:4px 10px;background:linear-gradient(135deg,var(--g1),var(--g2));flex:none}
+.q em.epic{background:linear-gradient(135deg,#ff9ec4,#8b6bff)}
+.q.lock{opacity:.5}.q.lock em{background:rgba(255,255,255,.14);color:var(--ink)}
+.q.dn .qm b{text-decoration:line-through;opacity:.65}.q.dn em{background:rgba(60,200,140,.25);color:#7dffb5}
+.lvr{display:flex;align-items:center;gap:12px;padding:10px 0}.lvr+.lvr{border-top:1px solid var(--line)}
+.lvr .qi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 17px var(--fh);flex:none;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18)}
+.lvr.on .qi{background:linear-gradient(135deg,var(--g1),var(--g2));color:#201500;border-color:transparent}
+.lvr.cur .qi{box-shadow:0 0 0 3px var(--gold),0 0 20px var(--glow);animation:hop 3s infinite}
+.lvr div{flex:1}.lvr b{display:block;font:700 14px var(--fb)}.lvr small{color:var(--mut);font-size:11.5px}
+.lvr em{font:700 11px var(--fb);font-style:normal;color:var(--gold)}.lvr.off{opacity:.55}
+
+/* ===== v5: nastaleeq urdu, compact combined score+streak card ===== */
+html[lang=ur]{--fb:"Poppins","Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Nafees Nastaleeq","Alvi Nastaleeq","Noto Naskh Arabic",serif;--fh:"Playfair Display","Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Nafees Nastaleeq","Alvi Nastaleeq","Noto Naskh Arabic",serif}
+html[lang=ur] body{line-height:2}
+html[lang=ur] :is(.pgT b,.hT b,.hT small,.cardT,.q .qm b,.q .qm small,.pgMsg,.rmd p,.set b,.ms span,.nd,.nd b,.note,.cm span,.cmSub,.lvr b,.lvr small,.bdg b,.bdg small,.kpis span,.ins,.rec,.rules span,.xpt,.pdc,.lg,.toast b,.toast small){line-height:2.1}
+html[lang=ur] nav button{line-height:1.7}
+.combo{padding:12px 12px 10px}
+.cmRow{display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:6px;text-align:center}
+.cm{background:rgba(255,255,255,.07);border-radius:14px;padding:8px 4px 7px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.cm>b{display:block;font:700 22px/1.15 var(--fh);color:var(--gold)}.cm>b.neg{color:#ff8a7a}
+.cm>span{font-size:10px;color:var(--mut);line-height:1.25;margin-top:3px}
+.cm.sk>b{display:flex;align-items:center;justify-content:center;gap:4px;direction:ltr}
+.cm.sk .skFlame{font-size:20px;font-style:normal;display:inline-block}
+.combo.z .skFlame{filter:grayscale(1);opacity:.5;animation:none}
+.cmSub{margin:8px 0 0;text-align:center;font-size:11.5px;color:var(--mut)}.cmSub #skLbl{color:var(--ink);font-weight:600}
+.combo .skWeek{margin-top:8px}.combo .skWeek i{width:20px;height:20px;font-size:10px}.combo .skWeek span{font-size:9.5px;margin-top:2px}
+.combo .rules{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+#ndBox:empty{display:none}
+
+/* ===== v6: targets + beat yourself ===== */
+.tgNx{display:flex;gap:12px;align-items:center;padding:2px 0 10px}
+.tgNx>i{font-style:normal;font-size:38px;line-height:1;filter:drop-shadow(0 4px 12px var(--glow));animation:hop 3s infinite}
+.tgNx>div{flex:1;min-width:0}.tgNx b{display:block;font:700 13.5px var(--fb);margin-bottom:6px}.tgNx small{display:block;color:var(--mut);font-size:11.5px;margin-top:5px}
+.tgR{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13.5px;border-top:1px solid var(--line)}
+.tgR>i{font-style:normal;font-size:20px;width:28px;text-align:center}.tgR span{flex:1;font-weight:600}.tgR em{font:600 11.5px var(--fb);font-style:normal;color:var(--mut)}.tgR u{text-decoration:none;width:16px;text-align:center;font-size:12px}
+.tgR.on{color:var(--gold)}.tgR.off{opacity:.55}
+.by{padding:9px 0}.by+.by{border-top:1px solid var(--line)}
+.byT{display:flex;justify-content:space-between;gap:8px;font:600 13.5px var(--fb);margin-bottom:6px}.byT em{font-style:normal;color:var(--gold);font-weight:700}
+.by small{display:block;margin-top:5px;font-size:11.5px;color:var(--mut)}.by.rec small{color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div>
+    <svg viewBox="0 0 64 64" role="img" aria-label="Salah Tracker logo"><defs><linearGradient id="bgS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#15765f"/><stop offset="1" stop-color="#062a36"/></linearGradient><linearGradient id="gdS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#e0a030"/></linearGradient><linearGradient id="crS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d9c690"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#bgS)"/><rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="url(#gdS)" stroke-width="1.5"/><g fill="none" stroke="#ffe9a3" stroke-width=".8" opacity=".25"><rect x="12" y="10" width="40" height="40"/><rect x="12" y="10" width="40" height="40" transform="rotate(45 32 30)"/></g><g class="moon"><mask id="mkS"><rect width="64" height="64" fill="#fff"/><circle cx="36" cy="13" r="8.5" fill="#000"/></mask><circle cx="31" cy="15" r="10.5" fill="url(#gdS)" mask="url(#mkS)"/></g><path d="M41 13l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z" fill="url(#gdS)"/><path d="M32 29v-4" stroke="url(#gdS)" stroke-width="1.4" stroke-linecap="round"/><path d="M19 56V45q0-13 13-15 13 2 13 15v11z" fill="url(#crS)"/><path d="M11 56V38l2.5-6 2.5 6v18zM48 56V38l2.5-6 2.5 6v18z" fill="url(#crS)"/><path d="M28 56v-7q0-5 4-5t4 5v7z" fill="#0b3b33"/><path d="M9 56h46" stroke="url(#gdS)" stroke-width="2" stroke-linecap="round"/><circle cx="13.5" cy="30" r="1.1" fill="url(#gdS)"/><circle cx="50.5" cy="30" r="1.1" fill="url(#gdS)"/></svg>
+    <h1 id="spT"></h1>
+    <p>بِسْمِ ٱللَّٰهِ</p>
+  </div>
+</div>
+
+<div id="nameScr" class="out" style="display:none">
+  <div class="nbox" id="nbox">
+    <h2 data-i="hi">Assalam o Alaikum</h2>
+    <p data-i="askName">Aap ka naam kya hai?</p>
+    <input id="nameIn" maxlength="24" data-ip="ph" placeholder="Apna naam likhein" autocomplete="given-name">
+    <button class="btn" id="nameGo" data-i="start">Shuru karein</button>
+  </div>
+</div>
+
+<div id="app"><div class="wrap">
+  <div class="top">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bgH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#15765f"/><stop offset="1" stop-color="#062a36"/></linearGradient><linearGradient id="gdH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#e0a030"/></linearGradient><linearGradient id="crH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d9c690"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#bgH)"/><rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="url(#gdH)" stroke-width="1.5"/><g fill="none" stroke="#ffe9a3" stroke-width=".8" opacity=".25"><rect x="12" y="10" width="40" height="40"/><rect x="12" y="10" width="40" height="40" transform="rotate(45 32 30)"/></g><g class="moon"><mask id="mkH"><rect width="64" height="64" fill="#fff"/><circle cx="36" cy="13" r="8.5" fill="#000"/></mask><circle cx="31" cy="15" r="10.5" fill="url(#gdH)" mask="url(#mkH)"/></g><path d="M41 13l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z" fill="url(#gdH)"/><path d="M32 29v-4" stroke="url(#gdH)" stroke-width="1.4" stroke-linecap="round"/><path d="M19 56V45q0-13 13-15 13 2 13 15v11z" fill="url(#crH)"/><path d="M11 56V38l2.5-6 2.5 6v18zM48 56V38l2.5-6 2.5 6v18z" fill="url(#crH)"/><path d="M28 56v-7q0-5 4-5t4 5v7z" fill="#0b3b33"/><path d="M9 56h46" stroke="url(#gdH)" stroke-width="2" stroke-linecap="round"/><circle cx="13.5" cy="30" r="1.1" fill="url(#gdH)"/><circle cx="50.5" cy="30" r="1.1" fill="url(#gdH)"/></svg>
+    <button class="hi" id="hi" title="Naam badlein"><small data-i="hi">Assalam o Alaikum</small><span id="uName"></span></button>
+  </div>
+
+  <div class="view on" id="v-home">
+  <section class="card clk" id="clock">
+    <div class="clkTop">
+      <svg class="an" viewBox="0 0 100 100" aria-hidden="true"><circle class="face" cx="50" cy="50" r="47"/><circle class="tk" cx="50" cy="50" r="44"/><line class="hh" id="hh" x1="50" y1="50" x2="50" y2="29"/><line class="mh" id="mh" x1="50" y1="50" x2="50" y2="17"/><line class="sh" id="sh" x1="50" y1="57" x2="50" y2="12"/><circle cx="50" cy="50" r="3" fill="#e3b94f"/></svg>
+      <div><div class="big" id="clkT"></div><div class="nx2"><span data-i="next"></span><b id="nxName"></b><em id="nxIn"></em></div></div>
+    </div>
+    <div class="prog t0" id="prog">
+      <div class="pgRow">
+        <svg class="pgRing" viewBox="0 0 64 64" id="pgRing" aria-hidden="true"></svg>
+        <div class="pgT"><small id="pgSub"></small><b id="pgTier"></b></div>
+        <span class="pgEmo" id="pgEmo"></span>
+      </div>
+      <p class="pgMsg" id="pgMsg"></p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="datebar"><button id="prev" aria-label="Previous day">‹</button><div class="dt"><b id="dT"></b><span id="dS"></span></div><button id="next" aria-label="Next day">›</button></div>
+    <button id="goToday" data-i="goToday">Aaj par jao</button>
+  </section>
+
+  <section class="card combo" id="skCard">
+    <div class="cmRow">
+      <div class="cm"><b id="sDay">0</b><span id="sDayL">Aaj ke points</span></div>
+      <div class="cm"><b id="sTot">0</b><span data-i="total">Total points</span></div>
+      <div class="cm sk"><b><i class="skFlame" id="skFl">🔥</i><span id="sStr">0</span></b><span id="skUnit"></span></div>
+    </div>
+    <p class="cmSub"><span id="skLbl"></span> · <span id="skSub"></span></p>
+    <div class="skWeek" id="skWeek"></div>
+    <div class="rules" id="rules"></div>
+  </section>
+  <div id="ndBox"></div>
+  <section class="card rmd"><div class="cardT" data-i="rm_title"></div><p id="rmT"></p><small id="rmS"></small></section>
+
+  <div id="prayers"></div>
+
+
+</div>
+  <div class="view" id="v-times">
+    <section class="card"><div class="cardT" data-i="tt_title"></div><div id="tList"></div><p class="note" data-i="tt_note"></p></section>
+    <section class="card"><div class="cardT" data-i="nt_title"></div>
+      <div class="set"><b data-i="nt_on"></b><button class="mini" id="ntOn"></button></div>
+      <div class="set"><b data-i="nt_type"></b><div class="seg" id="alType"><button data-ty="azan" data-i="nt_t_azan"></button><button data-ty="notif" data-i="nt_t_notif"></button></div></div>
+      <div class="set"><b data-i="nt_msg"></b><button class="mini" id="ntMsg"></button></div>
+      <div class="set"><b data-i="nt_fu"></b><button class="mini" id="ntFu"></button></div>
+      <div class="set"><b data-i="al_on"></b><button class="mini" id="alOn"></button></div>
+      <div class="set"><b data-i="al_awake"></b><button class="mini" id="alWake"></button></div>
+      <div class="set"><b data-i="nt_vol"></b><div class="seg" id="volSeg"><button data-v="n" data-i="vol_n"></button><button data-v="h" data-i="vol_h"></button><button data-v="m" data-i="vol_m"></button></div></div>
+      <div class="set"><b data-i="nt_min"></b><select class="mini" id="ntMin"><option>5</option><option>10</option><option>15</option><option>30</option></select></div>
+      <div class="set"><b data-i="nt_snd"></b><div class="seg"><button id="azFile" data-i="nt_file"></button><button id="azDef" data-i="nt_def"></button></div></div>
+      <input type="file" id="azIn" accept="audio/*" style="display:none">
+      <button class="btn" id="azTest" data-i="nt_test"></button>
+      <p class="note" id="ntStatus"></p><p class="note" data-i="nt_warn"></p></section>
+    <section class="card"><div class="cardT" data-i="ics_title"></div>
+      <button class="btn" id="icsBtn" data-i="ics_btn" style="margin-top:0"></button>
+      <p class="note" data-i="ics_note"></p></section>
+  </div>
+    <div class="view" id="v-miss">
+    <section class="card"><div class="hero"><div class="hRing" id="mRing"><b id="mLv">1</b></div><div class="hT"><b id="mName"></b><small id="mXp"></small><small id="mNext"></small></div></div>
+      <div class="xp"><div class="xpt"><b id="xpL"></b><span id="xpV"></span></div><div class="xpbar"><i id="xpF"></i></div></div></section>
+    <section class="card"><div class="cardT" data-i="ms_title"></div><div id="msList"></div>
+      <div class="wk"><div class="xpt"><b data-i="wk_title"></b><span id="wkV"></span></div><div class="xpbar"><i id="wkF"></i></div><p class="note" id="wkN"></p></div></section>
+    <section class="card"><div class="cardT"><span data-i="qs_title"></span> <small id="qsCnt" style="font:500 12px var(--fb);color:var(--mut)"></small></div><div id="qList"></div></section>
+    <section class="card"><div class="cardT" data-i="lv_title"></div><div id="lvList"></div></section>
+  </div>
+  <div class="view" id="v-ana">
+    <section class="card"><div class="seg anSeg" id="anSeg"><button data-r="week" data-i="an_w"></button><button data-r="month" data-i="an_m"></button><button data-r="year" data-i="an_y"></button><button data-r="all" data-i="an_all"></button></div>
+      <div class="anNav" id="anNav"><button id="anPrev" aria-label="Previous">‹</button><b id="anLbl"></b><button id="anNext" aria-label="Next">›</button></div></section>
+    <section class="card"><div class="anTop"><div class="hRing sc" id="anRing"><b id="anSc">0</b></div><div class="hT"><small style="font-size:11px;letter-spacing:.5px" data-i="an_score"></small><b id="anGr"></b><small id="anSub"></small><small id="anCmp"></small></div></div><div class="kpis" id="aK"></div></section>
+    <section class="card"><div class="cardT" data-i="an_trend"></div><div class="bars" id="bars"></div></section>
+    <section class="card" id="heatCard"><div class="cardT" data-i="an_heat"></div><div class="heat" id="heat"></div><div class="lg">👑 50 · 🔥 30+ · ⭐ 15+ · 🌱 1+ · 😢 ≤0</div></section>
+    <section class="card"><div class="cardT" data-i="an_byp"></div><div id="byP"></div><div class="lgd" id="byLg"></div></section>
+    <section class="card"><div class="cardT" data-i="an_wd"></div><div class="bars sm" id="wdays"></div></section>
+    <section class="card"><div class="cardT" data-i="an_ins"></div><div id="insights"></div></section>
+    <section class="card"><div class="cardT" data-i="an_rec"></div><div id="recs"></div></section>
+  </div>
+  <div class="view" id="v-lb">
+    <section class="card"><div class="hero"><div class="hRing" id="hRing"><b id="hLv">1</b></div><div class="hT"><b id="hName"></b><small id="hXp"></small><small id="hRank"></small></div></div></section>
+    <section class="card"><div class="cardT" data-i="tg_title"></div><div id="tgNext"></div><div id="tgList"></div></section>
+    <section class="card"><div class="cardT" data-i="by_title"></div><div id="byList"></div></section>
+    <section class="card"><div class="cardT" data-i="l_rank"></div>
+      <div class="seg" id="lbSeg" style="margin-bottom:10px"><button data-m="all" data-i="l_all"></button><button data-m="week" data-i="l_week"></button></div>
+      <div id="rank"></div><p class="note" id="lbHint"></p>
+      <div class="tools"><label><span data-i="l_add"></span><input type="file" id="fIn" accept="application/json,.json"></label></div></section>
+    <section class="card"><div class="cardT"><span data-i="bd_title"></span> <small id="bdCnt" style="font:500 12px var(--fb);color:var(--mut)"></small></div><div class="badges" id="badges"></div></section>
+    <section class="card"><div class="cardT" data-i="l_best"></div><div id="bestD"></div></section>
+  </div>
+  <div class="view" id="v-set">
+    <section class="card">
+      <div class="set"><b data-i="st_lang"></b><div class="seg" id="seg"><button data-l="en">English</button><button data-l="rm">Roman Urdu</button><button data-l="ur">اردو</button></div></div>
+      <div class="set"><b data-i="st_name"></b><button class="mini" id="chName"></button></div>
+      <div class="set"><b data-i="st_snd"></b><button class="mini" id="sndBtn"></button></div>
+      <div class="set"><b data-i="st_theme"></b><div class="seg" id="thSeg"><button data-th="emerald" data-i="th_em"></button><button data-th="night" data-i="th_night"></button><button data-th="dawn" data-i="th_dawn"></button><button data-th="royal" data-i="th_royal"></button><button data-th="ocean" data-i="th_ocean"></button><button data-th="desert" data-i="th_desert"></button><button data-th="rose" data-i="th_rose"></button></div></div>
+      <div class="set"><b data-i="st_stk"></b><div class="seg" id="skSeg"><button data-sk="all" data-i="stk_o_all"></button><button data-sk="any" data-i="stk_o_any"></button></div></div>
+    </section>
+    <section class="card"><div class="cardT" data-i="st_bk"></div>
+      <div class="tools"><button id="export" data-i="exp"></button><label><span data-i="imp"></span><input type="file" id="import" accept="application/json,.json"></label></div>
+      <p class="note" data-i="bk_note"></p></section>
+    <section class="card"><button class="mini danger" id="reset" data-i="st_reset"></button></section>
+  </div>
+  <footer>Made by Muhammad Mudassar</footer>
+</div>
+<nav id="nav"><span class="indc" id="indc"></span><button data-t="0" class="on" aria-label="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i="n_home"></span></button><button data-t="1" aria-label="times"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i="n_times"></span></button><button data-t="2" aria-label="missions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span data-i="n_miss"></span></button><button data-t="3" aria-label="ana"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="n_ana"></span></button><button data-t="4" aria-label="lb"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><span data-i="n_lb"></span></button><button data-t="5" aria-label="set"><svg viewBox="0 0 24 24"><path d="M4 6h8M16 6h4M4 12h4M12 12h8M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span data-i="n_set"></span></button></nav>
+</div>
+
+<div class="aov" id="alertBox"><div class="abox"><div class="bell2">🔔</div><h3 id="aT"></h3><p id="aB"></p><button class="btn" id="aOk" data-i="stop"></button></div></div>
+<div class="aov" id="tpop"><div class="abox"><h3 id="tpT"></h3><input type="time" id="tIn"><div class="tools" style="margin-top:14px"><button id="tSave" data-i="save"></button><button id="tAuto" data-i="auto"></button><button id="tCancel" data-i="cancel"></button></div></div></div>
+<div id="toast"></div>
+<script>
+(function(){
+  var KEY='salahTracker.v1',NK='salahTracker.name';
+  var P=[['fajr','Fajr'],['zohr','Zohr'],['asr','Asr'],['maghrib','Maghrib'],['isha','Isha']];
+  var S=[['j','Jamaat',10],['t','On time',6],['q','Qaza',2],['m','Missed',-5]];
+  var PT={j:10,t:6,q:2,m:-5},COL={j:'#5dffb0',t:'#7fe9ff',q:'#ffd466',m:'#ff6b5a'};
+  var data={},name='',memOnly=false;
+  try{data=JSON.parse(localStorage.getItem(KEY)||'{}')||{};name=localStorage.getItem(NK)||'';}catch(e){memOnly=true;}
+  function save(){DV++;try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){memOnly=true;}}
+  var $=function(i){return document.getElementById(i);};
+  var STY='all',TH='emerald',LBM='all',lastLv=null,lastStr2=null,MQ=null,BDG=null;
+  var TG=[[100,'🌱',['Seedling','Paudha','پودا']],[250,'🥉',['Bronze','Bronze','کانسی']],[500,'🥈',['Silver','Silver','چاندی']],[1000,'🥇',['Gold','Gold','سونا']],[1500,'💎',['Diamond','Diamond','ہیرا']],[2500,'👑',['Crown','Taj','تاج']],[4000,'🏆',['Champion','Champion','چیمپیئن']],[6000,'🌟',['Noor Star','Noor ka Sitara','نور کا ستارہ']],[10000,'🕌',['Mehrab Master','Mehrab Master','محراب ماسٹر']]];
+  try{STY=localStorage.getItem('salahTracker.stype')==='any'?'any':'all';var th0=localStorage.getItem('salahTracker.theme');if(['night','dawn','royal','ocean','desert','rose'].indexOf(th0)>=0)TH=th0;}catch(e){}
+  document.documentElement.setAttribute('data-theme',TH);
+  var ANR='week',ANO=0,welcomed=false,lastMin=-1,DV=0,QS=null;
+  var RMD=[["Guard strictly the prayers, and the middle prayer, and stand before Allah in devotion.","Namazon ki pabandi karo, khaas kar darmiyani namaz ki, aur Allah ke samne adab se khare ho.","نمازوں کی پابندی کرو، خاص طور پر درمیانی نماز کی، اور اللہ کے سامنے ادب سے کھڑے ہو۔","Qur'an 2:238"],
+   ["Establish prayer for My remembrance.","Meri yaad ke liye namaz qaim karo.","میری یاد کے لیے نماز قائم کرو۔","Qur'an 20:14"],
+   ["Indeed, prayer prevents immorality and wrongdoing.","Beshak namaz behayai aur burai se rokti hai.","بے شک نماز بے حیائی اور برائی سے روکتی ہے۔","Qur'an 29:45"],
+   ["Seek help through patience and prayer.","Sabr aur namaz se madad talab karo.","صبر اور نماز سے مدد مانگو۔","Qur'an 2:45"],
+   ["Whoever prays Fajr is under the protection of Allah.","Jo Fajr parhta hai woh Allah ki hifazat me hai.","جو فجر پڑھتا ہے وہ اللہ کی حفاظت میں ہے۔","Sahih Muslim"],
+   ["Prayer in congregation is 27 times better than praying alone.","Jamaat ki namaz akele namaz se 27 guna afzal hai.","جماعت کی نماز اکیلے نماز سے 27 درجے افضل ہے۔","Bukhari & Muslim"],
+   ["The five daily prayers erase the sins between them, as long as major sins are avoided.","Paanch waqt ki namazein darmiyan ke gunah mita deti hain, jab tak kabeera gunahon se bacha jaye.","پانچ وقت کی نمازیں درمیان کے گناہ مٹا دیتی ہیں، جب تک کبیرہ گناہوں سے بچا جائے۔","Sahih Muslim"],
+   ["The first thing a servant will be reckoned for on the Day of Judgement is prayer.","Qayamat ke din bande se sab se pehle namaz ka hisaab liya jayega.","قیامت کے دن بندے سے سب سے پہلے نماز کا حساب لیا جائے گا۔","Tirmidhi"],
+   ["Whoever misses the Asr prayer, it is as if he lost his family and his wealth.","Jis ki Asr chhoot gayi goya us ka ghar baar aur maal lut gaya.","جس کی عصر چھوٹ گئی گویا اس کا گھر بار اور مال لٹ گیا۔","Bukhari"],
+   ["The coolness of my eyes was placed in prayer.","Meri aankhon ki thandak namaz me rakhi gayi hai.","میری آنکھوں کی ٹھنڈک نماز میں رکھی گئی ہے۔","Nasa'i"]];
+  var MSD=[{id:'m_fajr',lvl:'easy',ok:function(d){return !!d.fajr&&d.fajr!=='m';}},{id:'m_isha',lvl:'easy',ok:function(d){return !!d.isha&&d.isha!=='m';}},
+    {id:'m_asr',lvl:'easy',ok:function(d){return d.asr==='j'||d.asr==='t';}},{id:'m_zohr',lvl:'easy',ok:function(d){return d.zohr==='j'||d.zohr==='t';}},
+    {id:'m_three',lvl:'med',ok:function(d){return msCnt(d,'jt')>=3;}},{id:'m_jam2',lvl:'med',ok:function(d){return msCnt(d,'j')>=2;}},
+    {id:'m_fajrj',lvl:'med',ok:function(d){return d.fajr==='j';}},{id:'m_pts30',lvl:'med',ok:function(d){return ptsOf(d)>=30;}},
+    {id:'m_maghrib',lvl:'easy',ok:function(d){return d.maghrib==='j'||d.maghrib==='t';}},{id:'m_any3',lvl:'easy',ok:function(d){return msCnt(d,'jtq')>=3;}},
+    {id:'m_jam3',lvl:'med',ok:function(d){return msCnt(d,'j')>=3;}},{id:'m_four',lvl:'med',ok:function(d){return msCnt(d,'jt')>=4;}},{id:'m_pts40',lvl:'med',ok:function(d){return ptsOf(d)>=40;}},
+    {id:'m_jam4',lvl:'hard',ok:function(d){return msCnt(d,'j')>=4;}},{id:'m_jam5',lvl:'hard',ok:function(d){return msCnt(d,'j')===5;}},
+    {id:'m_five',lvl:'hard',ok:function(d){return msCnt(d,'jtq')===5;}},{id:'m_ont5',lvl:'hard',ok:function(d){return msCnt(d,'jt')===5;}}];
+  function msCnt(d,set){var c=0;P.forEach(function(p){var v=d[p[0]];if(v&&set.indexOf(v)>=0)c++;});return c;}
+  /* language, tabs, analysis, leaderboard, settings */
+  var D={hi:['Assalam o Alaikum','Assalam o Alaikum','السلام علیکم'],askName:['What is your name?','Aap ka naam kya hai?','آپ کا نام کیا ہے؟'],ph:['Type your name','Apna naam likhein','اپنا نام لکھیں'],start:['Start','Shuru karein','شروع کریں'],
+  p_fajr:['Fajr','Fajr','فجر'],p_zohr:['Zohr','Zohr','ظہر'],p_asr:['Asr','Asr','عصر'],p_maghrib:['Maghrib','Maghrib','مغرب'],p_isha:['Isha','Isha','عشاء'],
+  s_j:['Jamaat','Jamaat','جماعت'],s_t:['On time','Waqt par','وقت پر'],s_q:['Qaza','Qaza','قضا'],s_m:['Missed','Missed','چھوٹ گئی'],
+  today:['Today','Aaj','آج'],yest:['Yesterday','Kal','کل'],goToday:['Go to today','Aaj par jao','آج پر جائیں'],
+  ptsToday:['Points today (max 50)','Aaj ke points (max 50)','آج کے پوائنٹس (زیادہ سے زیادہ 50)'],ptsDay:['Points this day (max 50)','Is din ke points (max 50)','اس دن کے پوائنٹس (زیادہ سے زیادہ 50)'],
+  total:['Total points','Total points','کل پوائنٹس'],streak:['Day streak','Day streak','مسلسل دن'],
+  n_home:['Home','Home','ہوم'],n_ana:['Analysis','Analysis','تجزیہ'],n_lb:['Leaderboard','Leaderboard','لیڈر بورڈ'],n_set:['Settings','Settings','سیٹنگز'],
+  a_week:['Last 7 days','Pichle 7 din','پچھلے 7 دن'],a_avg:['Avg points/day','Avg points/din','اوسط پوائنٹس'],a_jr:['Jamaat rate','Jamaat rate','جماعت کی شرح'],a_best:['Best streak','Best streak','بہترین سلسلہ'],
+  a_by:['By prayer (on time or Jamaat)','Namaz ke hisaab se (Waqt par ya Jamaat)','نماز کے لحاظ سے (وقت پر یا جماعت)'],a_weak:['Needs most care: ','Sabse zyada tawajjo chahiye: ','سب سے زیادہ توجہ چاہیے: '],
+  a_empty:['Mark some prayers to see this','Pehle kuch namaz mark karein','پہلے کچھ نمازیں درج کریں'],
+  l_rank:['Ranking','Ranking','درجہ بندی'],l_you:['You','Aap','آپ'],l_best:['Your best days','Aap ke best din','آپ کے بہترین دن'],l_add:['Add friend from backup','Dost ka backup add karein','دوست کا بیک اپ شامل کریں'],
+  l_hint:['Ask a friend to export a backup and add it here to compete.','Dost se backup export karwa kar yahan add karein, phir muqabla hoga.','دوست سے بیک اپ منگوا کر یہاں شامل کریں، پھر مقابلہ ہوگا۔'],
+  st_lang:['Language','Zaban','زبان'],st_name:['Your name','Aap ka naam','آپ کا نام'],st_snd:['Sound','Awaaz','آواز'],on:['On','On','آن'],off:['Off','Off','آف'],
+  st_bk:['Backup','Backup','بیک اپ'],exp:['Export backup','Export backup','بیک اپ ایکسپورٹ'],imp:['Import backup','Import backup','بیک اپ امپورٹ'],
+  bk_note:['Data is saved only in this browser. Export a backup before changing browser.','Data sirf is browser me save hota hai. Browser badalne se pehle backup export kar lein.','ڈیٹا صرف اسی براؤزر میں محفوظ ہے۔ براؤزر بدلنے سے پہلے بیک اپ ایکسپورٹ کریں۔'],
+  st_reset:['Reset all data','Sara data delete karein','تمام ڈیٹا حذف کریں'],reset_q:['Delete all prayer data? This cannot be undone.','Sara namaz data delete ho jayega. Wapas nahi aayega. Pakka?','تمام ڈیٹا حذف ہو جائے گا۔ واپس نہیں آئے گا۔ پکا؟'],bad:['Invalid file','File sahi nahi hai','فائل درست نہیں'],
+  n_cal:['Calendar','Calendar','کیلنڈر'],editDay:['Edit this day','Is din ko edit karein','اس دن کو ایڈٹ کریں'],dayTot:['Day total','Din ka total','دن کا کل'],next:['Next prayer','Agli namaz','اگلی نماز'],sunrise:['Sunrise','Sunrise','طلوع'],none:['Not marked','Mark nahi','درج نہیں'],gpsErr:['Could not get location','Location nahi mil saki','لوکیشن نہیں مل سکی'],
+  n_times:['Times','Waqt','اوقات'],tt_title:['Prayer times','Namaz ke waqt','نماز کے اوقات'],auto:['Auto','Auto','خودکار'],custom:['Custom','Apna set','اپنا'],save:['Save','Save karein','محفوظ کریں'],cancel:['Cancel','Cancel','منسوخ'],stop:['Stop','Band karein','بند کریں'],
+  tt_note:['Tap a time to set it yourself. Auto times are calculated for Lahore. 🔔 turns alert on/off for that prayer.','Waqt par tap karke khud set karein. Auto waqt Lahore ke hisaab se calculate hota hai. 🔔 se us namaz ka alert on/off hota hai.','وقت پر ٹیپ کر کے خود سیٹ کریں۔ خودکار اوقات لاہور کے حساب سے نکلتے ہیں۔ 🔔 سے اس نماز کا الرٹ آن/آف ہوتا ہے۔'],
+  nt_title:['Notifications','Notifications','نوٹیفکیشن'],nt_on:['Alerts','Alerts','الرٹس'],nt_azan:['Azan alert (at prayer time)','Azan alert (namaz ke waqt)','اذان الرٹ (نماز کے وقت)'],nt_msg:['Message reminder (before)','Message reminder (pehle)','پیغام یاد دہانی (پہلے)'],
+  nt_min:['Minutes before','Kitne minute pehle','کتنے منٹ پہلے'],nt_snd:['Azan sound','Azan ki awaaz','اذان کی آواز'],nt_file:['Choose file','File chunein','فائل چنیں'],nt_def:['Default tone','Default tone','ڈیفالٹ ٹون'],nt_test:['Test alert','Alert test karein','الرٹ ٹیسٹ کریں'],
+  nt_warn:['Alerts work only while this page is open (keep the screen on). Phone browsers may not show system notifications; then you still get the in-app alert and sound.','Alerts tab hi chalte hain jab ye page khula ho (screen on rakhein). Phone browser system notification na dikhaye to in-app alert aur awaaz phir bhi aayegi.','الرٹس صرف تب چلتے ہیں جب یہ صفحہ کھلا ہو (اسکرین آن رکھیں)۔ فون براؤزر سسٹم نوٹیفکیشن نہ دکھائے تو ایپ کا الرٹ اور آواز پھر بھی آئے گی۔'],
+  al_on:['Alarm (rings until stopped)','Alarm (band karne tak bajta rahe)','الارم (بند کرنے تک بجتا رہے)'],al_awake:['Keep screen awake','Screen on rakhein','اسکرین آن رکھیں'],
+  ics_title:['Phone alarm (works when app is closed)','Phone alarm (app band ho tab bhi)','فون الارم (ایپ بند ہو تب بھی)'],ics_btn:['Add prayer alarms to phone calendar (30 days)','Namaz alarms phone calendar me add karein (30 din)','نماز الارم فون کیلنڈر میں شامل کریں (30 دن)'],
+  ics_note:['Downloads a file; open it and save to your phone calendar. Each prayer gets an alarm at its time (your custom times included) plus a reminder before it. The calendar plays the phone\'s own notification sound, not the azan. Export again after changing times, and after 30 days.','Ek file download hogi; usay khol kar phone calendar me save karein. Har namaz ke waqt (aap ke custom waqt samet) alarm aur us se pehle reminder lagega. Calendar phone ki apni notification awaaz bajata hai, azan nahi. Waqt badalne par ya 30 din baad dobara export karein.','ایک فائل ڈاؤن لوڈ ہوگی؛ اسے کھول کر فون کیلنڈر میں محفوظ کریں۔ ہر نماز کے وقت (آپ کے اپنے اوقات سمیت) الارم اور اس سے پہلے یاد دہانی لگے گی۔ کیلنڈر فون کی اپنی نوٹیفکیشن آواز بجاتا ہے، اذان نہیں۔ اوقات بدلنے پر یا 30 دن بعد دوبارہ ایکسپورٹ کریں۔'],
+  st_theme:["Theme","Theme","تھیم"],th_em:["Emerald","Emerald","زمرد"],th_night:["Night","Night","رات"],th_dawn:["Dawn","Dawn","سحر"],
+  nt_type:["Alert type","Alert ki qism","الرٹ کی قسم"],nt_t_azan:["Azan alert","Azan alert","اذان الرٹ"],nt_t_notif:["Notification alert","Notification alert","نوٹیفکیشن الرٹ"],
+  nt_vol:["Alarm volume","Alarm ki awaaz","الارم کی آواز"],vol_n:["Normal","Normal","عام"],vol_h:["High","High","تیز"],vol_m:["Max","Max","زیادہ"],
+  stk_all:["Streak · all 5","Streak · saari 5","سلسلہ · پانچوں"],stk_any:["Streak · any 1","Streak · koi 1","سلسلہ · کوئی ایک"],
+  stk_hint:["Tap a streak block to choose which one to follow: all 5 prayers, or at least one prayer a day.","Streak ka block tap karke chunein: saari 5 namaz, ya din me kam az kam aik namaz.","سلسلے کا بلاک ٹیپ کر کے چنیں: پانچوں نمازیں، یا دن میں کم از کم ایک نماز۔"],
+  lvl:["Level","Level","لیول"],lvUp:["Level up! Keep going!","Level up! Chalte rahein!","لیول اپ! چلتے رہیں!"],
+  lv1:["Beginner","Shuruaat","آغاز"],lv2:["Regular","Baqaidah","باقاعدہ"],lv3:["Steady","Musalsal","مستقل"],lv4:["Devoted","Pabandi Wala","پابند"],lv5:["Guardian","Nigehban","نگہبان"],lv6:["Champion","Champion","چیمپیئن"],lv7:["Master","Ustaad","استاد"],lv8:["Legend","Legend","لیجنڈ"],
+  tr0:["Start your day","Din shuru karein","دن کا آغاز کریں"],tr1:["On fire today","Aaj aap on fire hain","آج آپ جوش میں ہیں"],tr2:["Unstoppable","Rukne wale nahi","ناقابلِ روک"],tr3:["On a roll","Zabardast chal rahe hain","زبردست جا رہے ہیں"],tr4:["Almost perfect","Perfect ke qareeb","کامل کے قریب"],tr5:["Perfect day!","Perfect din!","کامل دن!"],trq:["Back on track","Wapas track par","واپس راستے پر"],trm:["Comeback time","Wapsi ka waqt","واپسی کا وقت"],
+  pg_sub:["{d}/5 prayers · {p} pts","{d}/5 namaz · {p} points","{d}/5 نمازیں · {p} پوائنٹس"],
+  pg_str_all:["🔥 {s}-day streak (all 5)","🔥 {s} din ka streak (saari 5)","🔥 {s} دن کا سلسلہ (پانچوں)"],pg_str_any:["🌱 {s}-day streak (any prayer)","🌱 {s} din ka streak (koi namaz)","🌱 {s} دن کا سلسلہ (کوئی نماز)"],
+  pg_none:["No record for this day.","Is din ka koi record nahi.","اس دن کا کوئی ریکارڈ نہیں۔"],
+  l_week:["This week","Is hafte","اس ہفتے"],l_all:["All time","Hamesha","ہمیشہ"],l_pos:["Rank #{r} of {n}","Rank #{r} / {n}","رینک #{r} / {n}"],
+  bd_title:["Badges","Badges","بیجز"],bd_new:["New badge unlocked!","Naya badge mila!","نیا بیج ملا!"],
+  b_first:["First Step","Pehla Qadam","پہلا قدم"],bd_first:["Log your first prayer","Apni pehli namaz mark karein","اپنی پہلی نماز درج کریں"],
+  b_jam1:["Jamaat Joiner","Jamaat Wala","جماعت والا"],bd_jam1:["Pray one in Jamaat","Aik namaz Jamaat se parhein","ایک نماز جماعت سے پڑھیں"],
+  b_perfect:["Perfect Day","Perfect Din","کامل دن"],bd_perfect:["All 5 prayers in a day","Aik din me saari 5 namaz","ایک دن میں پانچوں نمازیں"],
+  b_s3:["Heating Up","Garmi Pakar Rahe","گرم جوشی"],bd_s3:["3-day streak (all 5)","3 din streak (saari 5)","3 دن کا سلسلہ (پانچوں)"],
+  b_s7:["Weekly Champion","Hafte ka Champion","ہفتے کا چیمپیئن"],bd_s7:["7-day streak (all 5)","7 din streak (saari 5)","7 دن کا سلسلہ (پانچوں)"],
+  b_s30:["Monthly Legend","Mahine ka Legend","ماہانہ لیجنڈ"],bd_s30:["30-day streak (all 5)","30 din streak (saari 5)","30 دن کا سلسلہ (پانچوں)"],
+  b_fajr7:["Fajr Hero","Fajr Hero","فجر ہیرو"],bd_fajr7:["Fajr 7 days in a row","Lagatar 7 din Fajr","لگاتار 7 دن فجر"],
+  b_jam50:["Jamaat Star","Jamaat Star","جماعت اسٹار"],bd_jam50:["50 prayers in Jamaat","50 namaz Jamaat se","50 نمازیں جماعت سے"],
+  st_stk:["Streak type","Streak ki qism","سلسلے کی قسم"],stk_o_all:["All 5 prayers","Saari 5 namaz","پانچوں نمازیں"],stk_o_any:["Any 1 prayer","Koi 1 namaz","کوئی ایک نماز"],
+  sk_unit:["days","din","دن"],sk_best:["Best {b}","Behtareen {b}","بہترین {b}"],sk_ok:["Today counted ✓","Aaj ka din shamil ✓","آج کا دن شامل ✓"],sk_no:["Pray today to extend it","Barhane ke liye aaj namaz parhein","بڑھانے کے لیے آج نماز پڑھیں"],
+  nd_title:["Time has passed, how did it go?","Waqt guzar gaya, kaisi rahi?","وقت گزر گیا، کیسی رہی؟"],nd_pending:["Tap a prayer to mark it now.","Namaz par tap karke abhi mark karein.","نماز پر ٹیپ کر کے ابھی درج کریں۔"],
+  nd_risk:["⚠️ Your {s}-day streak is at risk. {r} prayers left today.","⚠️ Aap ki {s} din ki streak khatre me hai. Aaj {r} namaz baqi.","⚠️ آپ کا {s} دن کا سلسلہ خطرے میں ہے۔ آج {r} نمازیں باقی۔"],
+  nd_risk_any:["⚠️ Your {s}-day streak ends tonight. Pray any one prayer to keep it.","⚠️ Aap ki {s} din ki streak aaj raat khatam ho sakti hai. Koi bhi aik namaz parh kar bachayein.","⚠️ آپ کا {s} دن کا سلسلہ آج رات ختم ہو سکتا ہے۔ کوئی بھی ایک نماز پڑھ کر بچائیں۔"],
+  nd_allgood:["All 5 done today. Keep the momentum!","Aaj ki saari 5 namaz ho gayin. Momentum barqarar rakhein!","آج کی پانچوں نمازیں ہو گئیں۔ رفتار برقرار رکھیں!"],nd_start:["Start a new streak today. One prayer is all it takes.","Aaj naya streak shuru karein. Bas aik namaz kaafi hai.","آج نیا سلسلہ شروع کریں۔ بس ایک نماز کافی ہے۔"],
+  ms_title:["Today's missions","Aaj ke missions","آج کے مشن"],ms_easy:["Easy","Aasan","آسان"],ms_med:["Medium","Darmiyana","درمیانہ"],ms_hard:["Hard","Mushkil","مشکل"],ms_done:["All missions complete! 🏅","Saare missions mukammal! 🏅","تمام مشن مکمل! 🏅"],
+  m_fajr:["Pray Fajr","Fajr parhein","فجر پڑھیں"],m_isha:["Pray Isha","Isha parhein","عشاء پڑھیں"],m_asr:["Pray Asr on time","Asr waqt par parhein","عصر وقت پر پڑھیں"],m_zohr:["Pray Zohr on time","Zohr waqt par parhein","ظہر وقت پر پڑھیں"],
+  m_three:["Pray 3 prayers on time","3 namaz waqt par parhein","3 نمازیں وقت پر پڑھیں"],m_jam2:["Pray 2 prayers in Jamaat","2 namaz Jamaat se parhein","2 نمازیں جماعت سے پڑھیں"],m_fajrj:["Pray Fajr in Jamaat","Fajr Jamaat se parhein","فجر جماعت سے پڑھیں"],m_pts30:["Score 30+ points","30+ points hasil karein","30+ پوائنٹس حاصل کریں"],
+  m_five:["Complete all 5 prayers","Saari 5 namaz mukammal karein","پانچوں نمازیں مکمل کریں"],m_ont5:["All 5 on time or in Jamaat","Saari 5 waqt par ya Jamaat se","پانچوں وقت پر یا جماعت سے"],
+  wk_title:["Weekly goal","Haftawar hadaf","ہفتہ وار ہدف"],wk_sub:["{x} / 35 prayers","{x} / 35 namaz","{x} / 35 نمازیں"],wk_left:["{r} more to complete the week","Hafta mukammal karne ko {r} baqi","ہفتہ مکمل کرنے کو {r} باقی"],wk_done:["Weekly goal complete! 🎉","Haftawar hadaf poora! 🎉","ہفتہ وار ہدف پورا! 🎉"],
+  rm_title:["Daily reminder","Rozana yaad dehani","روزانہ یاد دہانی"],
+  wl_streak:["{s}-day streak. Keep it alive today, {u}.","{s} din ki streak. Aaj bhi jari rakhein, {u}.","{s} دن کا سلسلہ۔ آج بھی جاری رکھیں، {u}۔"],wl_new:["Start your streak with the next prayer, {u}.","Agli namaz se apni streak shuru karein, {u}.","اگلی نماز سے اپنا سلسلہ شروع کریں، {u}۔"],wl_pend:["Waiting to be marked: {n}.","Mark hona baqi: {n}.","درج ہونا باقی: {n}۔"],
+  nt_fu:["Follow-up (did you pray?)","Follow-up (kya parh li?)","فالو اپ (کیا پڑھ لی؟)"],msgF:["{n} time passed 20 minutes ago. Did you pray, {u}? Mark it now.","{n} ka waqt 20 minute pehle guzar gaya. Kya parh li, {u}? Abhi mark karein.","{n} کا وقت 20 منٹ پہلے گزر گیا۔ کیا پڑھ لی، {u}؟ ابھی درج کریں۔"],
+  an_score:["Discipline score","Discipline score","ڈسپلن اسکور"],
+  an_w:["Week","Hafta","ہفتہ"],an_m:["Month","Mahina","مہینہ"],an_y:["Year","Saal","سال"],an_all:["All time","Hamesha","ہمیشہ"],an_days:["{n} days tracked","{n} din shamil","{n} دن شامل"],an_none:["No data in this period","Is daur me data nahi","اس دور میں ڈیٹا نہیں"],
+  gr1:["Needs work","Mehnat chahiye","محنت درکار"],gr2:["Getting there","Behtari ki taraf","بہتری کی طرف"],gr3:["Good","Achha","اچھا"],gr4:["Great","Bohat khoob","بہت خوب"],gr5:["Excellent","Behtareen","بہترین"],
+  an_pts:["Points","Points","پوائنٹس"],an_perf:["Perfect days","Perfect din","کامل دن"],an_prayed:["Prayed","Ada ki","ادا کی"],an_ontime:["On time +","Waqt par +","وقت پر +"],an_miss:["Missed","Missed","چھوٹ گئیں"],an_unm:["Unmarked","Mark nahi","درج نہیں"],
+  an_trend:["Points trend","Points ka rujhan","پوائنٹس کا رجحان"],an_heat:["Activity map","Activity map","سرگرمی نقشہ"],an_byp:["By prayer","Namaz ke hisaab se","نماز کے لحاظ سے"],an_wd:["Weekday average","Din ke hisaab se average","دنوں کے لحاظ سے اوسط"],an_ins:["Insights","Nataij","نتائج"],an_rec:["Personal records","Zaati records","ذاتی ریکارڈ"],
+  r_day:["Best day","Behtareen din","بہترین دن"],r_week:["Best week","Behtareen hafta","بہترین ہفتہ"],r_month:["Best month","Behtareen mahina","بہترین مہینہ"],r_sA:["Longest streak (all 5)","Sab se lambi streak (saari 5)","سب سے لمبا سلسلہ (پانچوں)"],r_sB:["Longest streak (any 1)","Sab se lambi streak (koi 1)","سب سے لمبا سلسلہ (کوئی ایک)"],r_tot:["Prayers logged","Namaz mark ki gayi","درج شدہ نمازیں"],r_jam:["Jamaat prayers","Jamaat ki namaz","جماعت کی نمازیں"],
+  i_strong:["Strongest prayer: {p} ({v}% on time)","Sab se mazboot namaz: {p} ({v}% waqt par)","سب سے مضبوط نماز: {p} ({v}% وقت پر)"],i_weak:["Needs most care: {p} ({v}% on time)","Sab se zyada tawajjo: {p} ({v}% waqt par)","سب سے زیادہ توجہ: {p} ({v}% وقت پر)"],
+  i_bwd:["Best weekday: {d}","Behtareen din: {d}","بہترین دن: {d}"],i_wwd:["Weakest weekday: {d}","Kamzor din: {d}","کمزور دن: {d}"],
+  i_up:["Daily average is {v}% higher than the previous period","Rozana ka average pichle daur se {v}% behtar","روزانہ اوسط پچھلے دور سے {v}% بہتر"],i_dn:["Daily average is {v}% lower than the previous period. Bounce back!","Rozana ka average pichle daur se {v}% kam. Wapas aayein!","روزانہ اوسط پچھلے دور سے {v}% کم۔ واپس آئیں!"],
+  i_tip:["Tip: turn on the alarm for {p} in the Times tab.","Tip: Times tab me {p} ka alarm on karein.","مشورہ: اوقات ٹیب میں {p} کا الارم آن کریں۔"],i_perf:["{v} perfect days in this period","Is daur me {v} perfect din","اس دور میں {v} کامل دن"],
+  b_pts500:["500 Club","500 Club","500 کلب"],bd_pts500:["Earn 500 total points","Total 500 points hasil karein","کل 500 پوائنٹس حاصل کریں"],b_pts1000:["1000 Club","1000 Club","1000 کلب"],bd_pts1000:["Earn 1000 total points","Total 1000 points hasil karein","کل 1000 پوائنٹس حاصل کریں"],
+  b_ms7:["Mission Master","Mission Master","مشن ماسٹر"],bd_ms7:["Finish all missions on 7 days","7 din saare missions mukammal karein","7 دن تمام مشن مکمل کریں"],b_asr7:["Asr Guardian","Asr Nigehban","عصر نگہبان"],bd_asr7:["Asr 7 days in a row","Lagatar 7 din Asr","لگاتار 7 دن عصر"],
+    n_miss:["Missions","Missions","مشن"],ms_all:["All missions & levels →","Saare missions aur levels →","تمام مشن اور لیولز →"],
+  th_royal:["Royal","Royal","شاہی"],th_ocean:["Ocean","Ocean","سمندر"],th_desert:["Desert","Desert","صحرا"],th_rose:["Rose","Rose","گلاب"],th_lock:["Unlocks at Level {l}","Level {l} par unlock hogi","لیول {l} پر کھلے گی"],
+  mt_got:["Mission complete! +{p} pts","Mission mukammal! +{p} pts","مشن مکمل! +{p} پوائنٹس"],qd_got:["Quest complete! +{p} pts","Quest mukammal! +{p} pts","کوئسٹ مکمل! +{p} پوائنٹس"],
+  qs_title:["Quests","Quests","کوئسٹس"],qs_locked:["Unlocks on day {d} (in {n} days)","Day {d} par unlock (aur {n} din)","دن {d} پر کھلے گا ({n} دن باقی)"],qs_more:["+{n} more quests will unlock with time","Waqt ke saath {n} aur quests unlock hon ge","وقت کے ساتھ {n} اور کوئسٹس کھلیں گے"],qs_done:["Done","Mukammal","مکمل"],
+  lv_title:["Level roadmap","Levels ka safar","لیولز کا سفر"],lv_cur:["Current","Maujooda","موجودہ"],lv_unlock:["Unlocks {t} theme","{t} theme unlock hoti hai","{t} تھیم کھلتی ہے"],mq_next:["{x} XP to Level {l}","Level {l} tak {x} XP","لیول {l} تک {x} XP"],mq_max:["Top level reached","Sab se bara level mil gaya","سب سے بڑا لیول مل گیا"],
+  m_maghrib:["Pray Maghrib on time","Maghrib waqt par parhein","مغرب وقت پر پڑھیں"],m_any3:["Pray any 3 prayers","Koi bhi 3 namaz parhein","کوئی بھی 3 نمازیں پڑھیں"],m_jam3:["Pray 3 prayers in Jamaat","3 namaz Jamaat se parhein","3 نمازیں جماعت سے پڑھیں"],m_four:["Pray 4 prayers on time","4 namaz waqt par parhein","4 نمازیں وقت پر پڑھیں"],m_pts40:["Score 40+ points","40+ points hasil karein","40+ پوائنٹس حاصل کریں"],m_jam4:["Pray 4 prayers in Jamaat","4 namaz Jamaat se parhein","4 نمازیں جماعت سے پڑھیں"],m_jam5:["All 5 prayers in Jamaat","Saari 5 namaz Jamaat se","پانچوں نمازیں جماعت سے"],
+  qt_pray:["Log {n} prayers","{n} namaz parhein","{n} نمازیں پڑھیں"],qt_jam:["Pray {n} prayers in Jamaat","{n} namaz Jamaat se parhein","{n} نمازیں جماعت سے پڑھیں"],qt_perf:["Complete {n} perfect days","{n} perfect din mukammal karein","{n} کامل دن مکمل کریں"],qt_str:["Reach a {n}-day streak (all 5)","{n} din ki streak banayein (saari 5)","{n} دن کا سلسلہ بنائیں (پانچوں)"],
+  qt_fajr:["Pray Fajr on {n} days","{n} din Fajr parhein","{n} دن فجر پڑھیں"],qt_asr:["Pray Asr on {n} days","{n} din Asr parhein","{n} دن عصر پڑھیں"],qt_isha:["Pray Isha on {n} days","{n} din Isha parhein","{n} دن عشاء پڑھیں"],qt_pts:["Earn {n} points from prayers","Namaz se {n} points hasil karein","نماز سے {n} پوائنٹس حاصل کریں"],
+  qt_ms:["Complete {n} daily missions","{n} rozana missions mukammal karein","{n} روزانہ مشن مکمل کریں"],qt_ont:["Pray {n} prayers on time or in Jamaat","{n} namaz waqt par ya Jamaat se parhein","{n} نمازیں وقت پر یا جماعت سے پڑھیں"],
+perm_g:['Notifications allowed','Notifications allowed hain','نوٹیفکیشن کی اجازت ہے'],perm_d:['Notifications blocked in browser','Browser me notifications blocked hain','براؤزر میں نوٹیفکیشن بلاک ہیں'],perm_n:['System notifications not available','System notifications available nahi','سسٹم نوٹیفکیشن دستیاب نہیں'],perm_p:['Permission not asked yet','Permission abhi nahi maangi','اجازت ابھی نہیں مانگی'],
+  msgA:['It is time for {n}, {u}. Go pray.','{n} ka waqt ho gaya, {u}. Namaz ada karein.','{n} کا وقت ہو گیا، {u}۔ نماز ادا کریں۔'],msgP:['{n} in {m} minutes, {u}.','{n} mein {m} minute reh gaye, {u}.','{n} میں {m} منٹ باقی ہیں، {u}۔']};
+  /* motivation pools: g = prayed (10x10x10=1000), q = qaza (8x8x8=512), m = missed (8x8x8=512) per language */
+  var MS={
+  g:[
+   [["🔥 {n} done, {u} — you are on fire today!","⚡ {n} is in the bank. Unstoppable!","🚀 Another one down: {n}.","💎 {u}, this is how champions start.","🌟 {n} complete. Look at you go!","🏆 Discipline looks good on you, {u}.","🔥 {n} ✓ — the streak energy is real.","✨ {n} on time. Pure consistency.","💪 Strong move, {u}: {n} is done.","🌙 {n} done — peace earned."],
+    ["Small steps taken daily build mountains of character.","Your habits vote for the person you are becoming.","Consistency beats intensity every single time.","The calm you feel after prayer is the best reward.","Put prayer first and the rest of the day finds its place.","Greatness is just ordinary effort repeated without breaks.","Every prayer on time is a promise kept to yourself.","A disciplined heart makes a light day.","You do not rise to your goals, you rise to your routine.","Winners are not made in big moments, but in quiet ones."],
+    ["Keep the chain alive.","Next prayer, same energy.","Do not break the rhythm now.","Stack another win soon.","Make the next one even better.","Your future self is proud.","One more step up the ladder.","Hold this momentum.","Keep going, you are building something great.","Let us make today a perfect one."]],
+   [["🔥 {n} ada ho gayi, {u} — aaj aap on fire hain!","⚡ {n} jama! Aap rukne wale nahi.","🚀 Aik aur namaz mukammal: {n}.","💎 {u}, champions aise hi shuru karte hain.","🌟 {n} complete. Shabash!","🏆 Discipline aap par jachta hai, {u}.","🔥 {n} ✓ — streak ka josh asli hai.","✨ {n} waqt par. Yeh hai consistency.","💪 Zabardast, {u}: {n} ho gayi.","🌙 {n} ada — sukoon kamaya."],
+    ["Roz ke chhote qadam bade kirdar banate hain.","Aap ki aadatein tay karti hain ke aap kaun ban rahe hain.","Consistency har baar intensity ko haraati hai.","Namaz ke baad ka sukoon sab se bada inaam hai.","Namaz ko pehle rakhein, baqi din khud theek ho jata hai.","Azmat bas aam mehnat hai jo rukay baghair dohrayi jaye.","Waqt par namaz apne aap se kiya hua wada hai.","Pabandi wala dil, halka phulka din.","Aap goals tak nahi, apni routine tak pohnchte hain.","Jeet bade lamhon me nahi, khamosh lamhon me banti hai."],
+    ["Zanjeer ko tootne na dein.","Agli namaz, wahi josh.","Ab rhythm na torein.","Jald aik aur jeet jama karein.","Agli ko is se bhi behtar banayein.","Aap ka aane wala kal aap par naaz karega.","Seedhi ka aik aur zina.","Yeh momentum barqarar rakhein.","Chalte rahein — aap kuch bada bana rahe hain.","Aaj ka din perfect banate hain."]],
+   [["🔥 {n} ادا ہو گئی، {u} — آج آپ آگ لگا رہے ہیں!","⚡ {n} جمع! آپ رکنے والے نہیں۔","🚀 ایک اور نماز مکمل: {n}۔","💎 {u}، چیمپیئن ایسے ہی شروع کرتے ہیں۔","🌟 {n} مکمل۔ شاباش!","🏆 نظم و ضبط آپ پر خوب جچتا ہے، {u}۔","🔥 {n} ✓ — سلسلے کا جوش حقیقی ہے۔","✨ {n} وقت پر۔ یہ ہے مستقل مزاجی۔","💪 زبردست، {u}: {n} ہو گئی۔","🌙 {n} ادا — سکون کمایا۔"],
+    ["روز کے چھوٹے قدم بڑا کردار بناتے ہیں۔","آپ کی عادتیں طے کرتی ہیں کہ آپ کون بن رہے ہیں۔","مستقل مزاجی ہمیشہ شدت پر غالب آتی ہے۔","نماز کے بعد کا سکون سب سے بڑا انعام ہے۔","نماز کو پہلے رکھیں، باقی دن خود ٹھیک ہو جاتا ہے۔","عظمت بس عام محنت ہے جو رکے بغیر دہرائی جائے۔","وقت پر نماز اپنے آپ سے کیا ہوا وعدہ ہے۔","پابند دل، ہلکا پھلکا دن۔","آپ اپنے مقاصد تک نہیں، اپنے معمول تک پہنچتے ہیں۔","جیت بڑے لمحوں میں نہیں، خاموش لمحوں میں بنتی ہے۔"],
+    ["زنجیر کو ٹوٹنے نہ دیں۔","اگلی نماز، وہی جوش۔","اب لَے نہ توڑیں۔","جلد ایک اور جیت جمع کریں۔","اگلی کو اس سے بھی بہتر بنائیں۔","آپ کا آنے والا کل آپ پر ناز کرے گا۔","سیڑھی کا ایک اور زینہ۔","یہ رفتار برقرار رکھیں۔","چلتے رہیں — آپ کچھ بڑا بنا رہے ہیں۔","آج کا دن مکمل بنائیں۔"]]
+  ],
+  q:[
+   [["{n} was late, {u}, but you still showed up.","💛 Qaza done — better late than never.","🌱 {n} made up. Healing starts here.","👏 You came back, {u}. That takes courage.","🌤️ {n} qaza complete.","🤲 A late {n} still counts as effort.","⏳ Time slipped, but you did not quit.","🛠️ Repaired: {n}."],
+    ["Falling is human; getting back up is strength.","Progress is not perfect, it is persistent.","Every comeback begins with one small action.","A late prayer beats a missed one, and a miss never defines you.","The door is always open for those who return.","Do not carry yesterday's weight into today's effort.","You are not behind, you are rebuilding.","Grace meets those who keep trying."],
+    ["Aim for on time next round.","Set a reminder and win the next one.","You have got this.","Next prayer: arrive early.","Use the alarm and let it help you.","Turn this into momentum.","Tomorrow starts fresh.","Make the next one on time."]],
+   [["{n} late hui, {u}, par aap ne ada to ki.","💛 Qaza ho gayi — der aye durust aye.","🌱 {n} poori ki. Yahin se sudhaar shuru.","👏 Aap wapas aaye, {u}. Yeh himmat ka kaam hai.","🌤️ {n} qaza mukammal.","🤲 Late {n} bhi koshish hai.","⏳ Waqt nikal gaya, par aap ne haar nahi mani.","🛠️ {n} theek kar li."],
+    ["Girna insani hai, wapas uthna taqat hai.","Progress perfect nahi, musalsal hoti hai.","Har wapsi aik chhote amal se shuru hoti hai.","Late namaz chhooti hui se behtar hai, aur ek miss aap ki pehchan nahi.","Wapas aane walon ke liye darwaza hamesha khula hai.","Kal ka bojh aaj ki koshish par na daalein.","Aap peeche nahi, dobara bana rahe hain.","Koshish karne walon par rehmat hoti hai."],
+    ["Agli baar waqt par ka irada karein.","Reminder lagayein aur agli jeet lein.","Aap kar sakte hain.","Agli namaz: pehle se tayyar.","Alarm se madad lein.","Isay momentum bana dein.","Kal nayi shuruaat hai.","Agli namaz waqt par parhein."]],
+   [["{n} دیر سے ہوئی، {u}، مگر آپ نے ادا کی تو۔","💛 قضا ہو گئی — دیر آید درست آید۔","🌱 {n} پوری کی۔ یہیں سے اصلاح شروع۔","👏 آپ واپس آئے، {u}۔ یہ ہمت کا کام ہے۔","🌤️ {n} قضا مکمل۔","🤲 دیر سے ادا کی گئی {n} بھی کوشش ہے۔","⏳ وقت نکل گیا، مگر آپ نے ہار نہیں مانی۔","🛠️ {n} ٹھیک کر لی۔"],
+    ["گرنا انسانی ہے، دوبارہ اٹھنا طاقت ہے۔","ترقی کامل نہیں، مسلسل ہوتی ہے۔","ہر واپسی ایک چھوٹے عمل سے شروع ہوتی ہے۔","دیر سے نماز چھوٹی ہوئی سے بہتر ہے، اور ایک چھوٹ آپ کی پہچان نہیں۔","واپس آنے والوں کے لیے دروازہ ہمیشہ کھلا ہے۔","کل کا بوجھ آج کی کوشش پر نہ ڈالیں۔","آپ پیچھے نہیں، دوبارہ بنا رہے ہیں۔","کوشش کرنے والوں پر رحمت ہوتی ہے۔"],
+    ["اگلی بار وقت پر کا ارادہ کریں۔","یاد دہانی لگائیں اور اگلی جیت لیں۔","آپ کر سکتے ہیں۔","اگلی نماز: پہلے سے تیار۔","الارم سے مدد لیں۔","اسے رفتار بنا دیں۔","کل نئی شروعات ہے۔","اگلی نماز وقت پر پڑھیں۔"]]
+  ],
+  m:[
+   [["{n} slipped away, {u} — it is okay.","💙 Missed {n}? Do not let it grow into more.","🌧️ A tough moment with {n}. Not the end.","🕊️ {n} is behind you; the next one is ahead.","🔄 Reset time, {u}.","🌱 One miss does not erase your effort.","🧭 {n} got missed — let us get back on track.","💪 Do not give up the whole day because of {n}."],
+    ["Setbacks are just setups for comebacks.","You are allowed to stumble; you are not allowed to stay down.","What matters is what you do in the next five minutes.","Discipline is a muscle, so rebuild it now.","A single miss is a lesson, not a verdict.","Start again; the sincerity of returning is powerful.","Do not let one weak moment write your whole day.","Regret is useful only when it turns into action."],
+    ["Pray the qaza now if you can.","Win the next prayer, on time.","Turn on the alarm and take the next step.","Your streak can recover.","Get up and take wudu.","Tomorrow's Fajr is a fresh start.","Start with two rakats of full focus.","You still have time to save this day."]],
+   [["{n} chhoot gayi, {u} — koi baat nahi.","💙 {n} miss hui? Isay mazeed na barhne dein.","🌧️ {n} ke saath mushkil lamha tha. Yeh anjaam nahi.","🕊️ {n} peeche reh gayi; agli samne hai.","🔄 Reset ka waqt, {u}.","🌱 Aik miss aap ki mehnat mita nahi deti.","🧭 {n} chhoot gayi — wapas track par aayein.","💪 {n} ki wajah se poora din na chhorein."],
+    ["Rukawatein wapsi ki tayyari hoti hain.","Lagzish ki ijazat hai, girey rehne ki nahi.","Aglay paanch minute me jo karein, wohi ahem hai.","Discipline muscle hai — abhi dobara banayein.","Aik miss sabaq hai, faisla nahi.","Dobara shuru karein; palatne ka khuloos taqatwar hai.","Aik kamzor lamha poora din na likhne dein.","Pachtawa tabhi faida mand hai jab amal ban jaye."],
+    ["Mumkin ho to abhi qaza parh lein.","Agli namaz waqt par jeetein.","Alarm on karein aur agla qadam uthayein.","Aap ki streak wapas aa sakti hai.","Uthein aur wudu karein.","Kal ki Fajr nayi shuruaat hai.","Do rakat poore dhyaan se shuru karein.","Abhi is din ko bachane ka waqt hai."]],
+   [["{n} چھوٹ گئی، {u} — کوئی بات نہیں۔","💙 {n} رہ گئی؟ اسے مزید بڑھنے نہ دیں۔","🌧️ {n} کے ساتھ مشکل لمحہ تھا۔ یہ انجام نہیں۔","🕊️ {n} پیچھے رہ گئی؛ اگلی سامنے ہے۔","🔄 ری سیٹ کا وقت، {u}۔","🌱 ایک چھوٹ آپ کی محنت مٹا نہیں دیتی۔","🧭 {n} چھوٹ گئی — واپس راستے پر آئیں۔","💪 {n} کی وجہ سے پورا دن نہ چھوڑیں۔"],
+    ["رکاوٹیں واپسی کی تیاری ہوتی ہیں۔","لغزش کی اجازت ہے، گرے رہنے کی نہیں۔","اگلے پانچ منٹ میں جو کریں، وہی اہم ہے۔","نظم و ضبط پٹھا ہے — ابھی دوبارہ بنائیں۔","ایک چھوٹ سبق ہے، فیصلہ نہیں۔","دوبارہ شروع کریں؛ پلٹنے کا خلوص طاقتور ہے۔","ایک کمزور لمحے کو پورا دن نہ لکھنے دیں۔","پچھتاوا تبھی فائدہ مند ہے جب عمل بن جائے۔"],
+    ["ممکن ہو تو ابھی قضا پڑھ لیں۔","اگلی نماز وقت پر جیتیں۔","الارم آن کریں اور اگلا قدم اٹھائیں۔","آپ کا سلسلہ واپس آ سکتا ہے۔","اٹھیں اور وضو کریں۔","کل کی فجر نئی شروعات ہے۔","دو رکعت پورے دھیان سے شروع کریں۔","ابھی اس دن کو بچانے کا وقت ہے۔"]]
+  ]};
+  var SM=[
+   ["A new day, a fresh page. Start with prayer.","Your first prayer sets the tone for the whole day.","Rise, pray, and own today.","Small win first: pray on time.","Today's score starts at zero, so make it count.","Discipline starts the moment you decide to stand up.","Make today better than yesterday, one prayer at a time.","The day is waiting for your first step.","Champions begin before they feel ready.","Pray first, then conquer the day.","Your streak needs you today.","Peace is one prayer away."],
+   ["Naya din, nayi shuruaat. Namaz se aghaaz karein.","Pehli namaz poore din ka mizaj tay karti hai.","Uthein, namaz parhein, aur aaj ko apna banayein.","Pehle chhoti jeet: waqt par namaz.","Aaj ka score zero se shuru hai — ise yaadgar banayein.","Discipline us lamhe shuru hota hai jab aap uthne ka faisla karte hain.","Aaj ko kal se behtar banayein, aik namaz ke saath.","Din aap ke pehle qadam ka muntazir hai.","Champions tayyar mehsoos karne se pehle shuru karte hain.","Pehle namaz, phir din ki fateh.","Aaj aap ki streak ko aap ki zaroorat hai.","Sukoon bas aik namaz door hai."],
+   ["نیا دن، نئی شروعات۔ نماز سے آغاز کریں۔","پہلی نماز پورے دن کا مزاج طے کرتی ہے۔","اٹھیں، نماز پڑھیں، اور آج کو اپنا بنائیں۔","پہلے چھوٹی جیت: وقت پر نماز۔","آج کا اسکور صفر سے شروع ہے — اسے یادگار بنائیں۔","نظم و ضبط اس لمحے شروع ہوتا ہے جب آپ اٹھنے کا فیصلہ کرتے ہیں۔","آج کو کل سے بہتر بنائیں، ایک نماز کے ساتھ۔","دن آپ کے پہلے قدم کا منتظر ہے۔","چیمپیئن تیار محسوس کرنے سے پہلے شروع کرتے ہیں۔","پہلے نماز، پھر دن کی فتح۔","آج آپ کے سلسلے کو آپ کی ضرورت ہے۔","سکون بس ایک نماز دور ہے۔"]
+  ];
+Object.assign(D,{
+  tg_title:["🎯 Points targets","🎯 Points ke targets","🎯 پوائنٹس کے اہداف"],tg_next:["Next target","Agla target","اگلا ہدف"],
+  tg_left:["{n} points to go","{n} points baqi","{n} پوائنٹس باقی"],tg_eta:["about {d} days at your pace","apni raftar se taqriban {d} din","موجودہ رفتار سے تقریباً {d} دن"],
+  tg_max:["All targets reached! 🕌","Saare targets mukammal! 🕌","تمام اہداف مکمل! 🕌"],tg_got:["Target reached!","Target hasil ho gaya!","ہدف حاصل!"],
+  by_title:["🏁 Beat yourself","🏁 Khud ko haraain","🏁 خود کو ہرائیں"],by_day:["Beat your best day","Apna best din toreen","اپنا بہترین دن توڑیں"],
+  by_lw:["Beat last week","Pichla hafta toreen","پچھلا ہفتہ توڑیں"],by_bw:["Beat your best week","Apna best hafta toreen","اپنا بہترین ہفتہ توڑیں"],
+  by_more:["{n} more points to beat it","Record todne ko {n} points aur","ریکارڈ توڑنے کو {n} پوائنٹس مزید"],by_rec:["🔥 New record!","🔥 Naya record!","🔥 نیا ریکارڈ!"],
+  by_none:["Complete a day to set the first record","Pehla din mukammal karein, record ban jaye ga","پہلا دن مکمل کریں، ریکارڈ بن جائے گا"]});
+  var LI={en:0,rm:1,ur:2},lang='rm',soundOn=true,tabs=['home','times','miss','ana','lb','set'],curTab=0,CL={fajr:'#d9779f',zohr:'#f0a02d',asr:'#4cc27a',maghrib:'#e04c3a',isha:'#5a7be0'};
+  try{lang=localStorage.getItem('salahTracker.lang')||'rm';soundOn=localStorage.getItem('salahTracker.snd')!=='0';}catch(e){}
+  function sv(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function t(k){var a=D[k];return a?a[LI[lang]]:k;}
+  function LOC(){return lang==='ur'?'ur-PK':'en-GB';}
+  function esc(x){return String(x).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
+  function applyLang(){document.documentElement.lang=lang==='ur'?'ur':'en';document.documentElement.dir=lang==='ur'?'rtl':'ltr';
+    document.querySelectorAll('[data-i]').forEach(function(e){e.textContent=t(e.dataset.i);});
+    document.querySelectorAll('[data-ip]').forEach(function(e){e.placeholder=t(e.dataset.ip);});
+    $('rules').innerHTML=S.map(function(s){return '<span>'+t('s_'+s[0])+' '+lbl(s[2])+'</span>';}).join('');
+    document.querySelectorAll('#seg button').forEach(function(b){b.classList.toggle('on',b.dataset.l===lang);});
+    $('chName').textContent=name||'—';refreshNt();refreshExtra();$('sndBtn').textContent=t(soundOn?'on':'off');
+    if(appShown){render(true);drawTab();}}
+  function drawTab(){if(curTab===1)renderTList();if(curTab===2)renderMissTab();if(curTab===3)renderAna();if(curTab===4)renderLb();}
+  function tab(i){curTab=i;tabs.forEach(function(n,j){$('v-'+n).classList.toggle('on',j===i);});
+    document.querySelectorAll('#nav button').forEach(function(b,j){b.classList.remove('on');if(j===i){void b.offsetWidth;b.classList.add('on');}});
+    $('indc').style.transform='translateX('+(i*100)+'%)';scrollTo(0,0);if(i===0)render(true);drawTab();}
+  $('nav').addEventListener('click',function(e){var b=e.target.closest('button');if(b){tab(+b.dataset.t);if(soundOn)tone(520+b.dataset.t*90,0,.12,'sine',.12);}});
+  function agg(){var c={};P.forEach(function(p){c[p[0]]={j:0,t:0,q:0,m:0,n:0};});Object.keys(data).forEach(function(k){P.forEach(function(p){var v=data[k][p[0]];if(v&&/^[jtqm]$/.test(v)){c[p[0]][v]++;c[p[0]].n++;}});});return c;}
+  function runBest(pred){var ks=Object.keys(data).sort();if(!ks.length)return 0;var q=ks[0].split('-'),d=new Date(+q[0],+q[1]-1,+q[2]),b=0,r=0;while(d<=today){if(pred(key(d))){r++;if(r>b)b=r;}else r=0;d=addD(d,1);}return b;}
+  function bestStreak(ty){return runBest(function(k){return ty==='any'?done(k)>=1:done(k)===5;});}
+  function getF(){try{return JSON.parse(localStorage.getItem('salahTracker.friends')||'{}')||{};}catch(e){return {};}}
+  function lvOf(p){return xpInfo(p).l+1;}
+  function ptsOf(d){var s=0;if(d)P.forEach(function(p){var v=d[p[0]];if(typeof v==='string'&&/^[jtqm]$/.test(v))s+=PT[v];});return s;}
+  function pts7(m){var s=0;for(var i=0;i<7;i++)s+=ptsOf(m[key(addD(today,-i))]);return s;}
+  function fPts(o,mode){if(!o||typeof o!=='object')return 0;if(!o.d)return mode==='all'?(+o.p||0):0;if(mode==='week')return pts7(o.d);var s=0;Object.keys(o.d).forEach(function(k){s+=ptsOf(o.d[k]);});return s;}
+  /* ===== v6: points targets + beat yourself ===== */
+  function tgReached(){var tot=Math.max(0,total()),n=0;TG.forEach(function(g){if(tot>=g[0])n++;});return n;}
+  function renderTargets(){var tot=Math.max(0,total()),n=tgReached(),h='',L=LI[lang];
+    if(n>=TG.length)h='<p class="msDone">'+t('tg_max')+'</p>';
+    else{var nx=TG[n],from=n?TG[n-1][0]:0,left=nx[0]-tot,pc=Math.max(0,Math.min(100,Math.round((tot-from)/(nx[0]-from)*100))),s14=0;
+      for(var i=0;i<14;i++)s14+=ptsOf(data[key(addD(today,-i))]);var avg=s14/14,eta=avg>0?Math.ceil(left/avg):0;
+      h='<div class="tgNx"><i>'+nx[1]+'</i><div><b>'+t('tg_next')+' · '+nx[2][L]+' · '+nx[0]+'</b><div class="xpbar"><i style="width:'+pc+'%"></i></div><small>'+t('tg_left').replace('{n}',left)+(eta?' · '+t('tg_eta').replace('{d}',eta):'')+'</small></div></div>';}
+    $('tgNext').innerHTML=h;
+    $('tgList').innerHTML=TG.map(function(g,i){var on=i<n;return '<div class="tgR '+(on?'on':'off')+'"><i>'+(on?g[1]:'🔒')+'</i><span>'+g[2][L]+'</span><em>'+g[0]+'</em><u>'+(on?'✓':'')+'</u></div>';}).join('');}
+  function ptsWeek(ws){var s=0;for(var i=0;i<7;i++){var d=addD(ws,i);if(d<=today)s+=score(key(d));}return s;}
+  function renderBy(){var tk=key(today),ws=wkStart(today),wk=ptsWeek(ws),bd=0,bw=0,seen={};
+    Object.keys(data).forEach(function(k){if(k!==tk)bd=Math.max(bd,score(k));var q=k.split('-'),w=wkStart(new Date(+q[0],+q[1]-1,+q[2])),wkk=key(w);
+      if(wkk!==key(ws)&&!seen[wkk]){seen[wkk]=1;bw=Math.max(bw,ptsWeek(w));}});
+    var rows=[['by_day',score(tk),bd],['by_lw',wk,Math.max(0,ptsWeek(addD(ws,-7)))],['by_bw',wk,bw]];
+    $('byList').innerHTML=rows.map(function(r){var cur=r[1],tg=r[2],rec=tg>0&&cur>tg,pc=tg>0?Math.max(0,Math.min(100,Math.round(cur/tg*100))):0,sub=tg<=0?t('by_none'):rec?t('by_rec'):t('by_more').replace('{n}',tg-cur+1);
+      return '<div class="by'+(rec?' rec':'')+'"><div class="byT"><span>'+t(r[0])+'</span><em>'+cur+' / '+tg+'</em></div><div class="xpbar"><i style="width:'+pc+'%"></i></div><small>'+sub+'</small></div>';}).join('');}
+  function checkTargets(ann){var n=tgReached(),old=null;try{old=localStorage.getItem('salahTracker.tgn');}catch(e){}
+    if(old===null||isNaN(+old))sv('salahTracker.tgn',String(n));
+    else if(n>+old){sv('salahTracker.tgn',String(n));if(ann){var g=TG[n-1];toast(g[1],t('tg_got'),g[2][LI[lang]]+' · '+g[0]);confetti(innerWidth/2,innerHeight*.4,90,2.6);if(soundOn)lvlSound();}}
+    if(curTab===4){renderTargets();renderBy();}}
+  function renderLb(){var f=getF(),md=['🥇','🥈','🥉'],tot=total(),x=xpInfo(tot),rows=[{n:name||t('l_you'),p:LBM==='week'?pts7(data):tot,me:1,lv:x.l+1}];
+    Object.keys(f).forEach(function(k){rows.push({n:k,p:fPts(f[k],LBM),f:k,lv:lvOf(fPts(f[k],'all'))});});rows.sort(function(a,b){return b.p-a.p;});
+    $('rank').innerHTML=rows.map(function(r,i){return '<div class="lb'+(r.me?' me':'')+'" style="animation-delay:'+(i*.08)+'s"><span class="rk">'+(md[i]||(i+1))+'</span><span class="nm">'+esc(r.n)+'</span><span class="lv">'+t('lvl')+' '+r.lv+'</span><span class="pt'+(r.p<0?' neg':'')+'">'+r.p+'</span>'+(r.f?'<button class="x" data-f="'+esc(r.f)+'" aria-label="remove">✕</button>':'')+'</div>';}).join('');
+    $('lbHint').textContent=rows.length<2?t('l_hint'):'';
+    var pc=x.to===null?100:Math.round((x.p-x.from)/(x.to-x.from)*100),pos=0;rows.forEach(function(r,i){if(r.me)pos=i+1;});
+    $('hLv').textContent=x.l+1;$('hRing').style.setProperty('--pc',pc+'%');$('hName').textContent=lvName(x.l);$('hXp').textContent=x.to===null?x.p+' XP':x.p+' / '+x.to+' XP';
+    $('hRank').textContent=rows.length>1?t('l_pos').replace('{r}',pos).replace('{n}',rows.length):'';renderBadges();renderTargets();renderBy();
+    var ks=Object.keys(data).sort(function(a,b){return score(b)-score(a);}).slice(0,5);
+    $('bestD').innerHTML=ks.length?ks.map(function(k,i){var q=k.split('-');return '<div class="lb" style="animation-delay:'+(i*.08)+'s"><span class="rk">#'+(i+1)+'</span><span class="nm">'+new Date(+q[0],+q[1]-1,+q[2]).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})+'</span><span class="pt'+(score(k)<0?' neg':'')+'">'+score(k)+'</span></div>';}).join(''):'<p class="note">'+t('a_empty')+'</p>';}
+  $('rank').addEventListener('click',function(e){var b=e.target.closest('.x');if(!b)return;var f=getF();delete f[b.dataset.f];sv('salahTracker.friends',JSON.stringify(f));renderLb();});
+  $('fIn').onchange=function(e){var fl0=e.target.files[0];if(!fl0)return;var r=new FileReader();r.onload=function(){try{var j=JSON.parse(r.result);if(!j||!j.data||typeof j.data!=='object')throw 0;var pts=0,cm={};
+    Object.keys(j.data).forEach(function(k){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return;P.forEach(function(p){var v=(j.data[k]||{})[p[0]];if(/^[jtqm]$/.test(v||'')){pts+=PT[v];(cm[k]=cm[k]||{})[p[0]]=v;}});});
+    var fr=getF();fr[String(j.name||'Friend').slice(0,24)]={p:pts,d:cm};sv('salahTracker.friends',JSON.stringify(fr));renderLb();}catch(x){alert(t('bad'));}e.target.value='';};r.readAsText(fl0);};
+  $('seg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;lang=b.dataset.l;sv('salahTracker.lang',lang);applyLang();});
+  $('chName').onclick=function(){askName();};
+  $('sndBtn').onclick=function(){soundOn=!soundOn;sv('salahTracker.snd',soundOn?'1':'0');applyLang();if(soundOn)sfx('j');};
+  $('reset').onclick=function(){if(confirm(t('reset_q'))){data={};save();lastDay=lastTot=lastStr=null;render(true);}};
+
+  /* calendar detail */
+  function emo(k){var d=day(k);if(!Object.keys(d).length)return '';var sc=score(k);return sc>=50?'👑':sc>=30?'🔥':sc>=15?'⭐':sc>0?'🌱':'😢';}
+  function tierC(e){return {'👑':5,'🔥':4,'⭐':3,'🌱':2,'😢':1}[e]||0;}
+  /* namaz clock (offline astronomical calculation, Karachi 18deg, Hanafi Asr) */
+  var loc={n:'Lahore',lat:31.5497,lon:74.3436},cacheKey='',TM=null,TV=null,sec0=null,RR=Math.PI/180;
+  
+  function fxm(a,b){return a-b*Math.floor(a/b);}
+  function jd0(y,m,d){if(m<=2){y-=1;m+=12;}var A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5;}
+  function sp(jd){var D=jd-2451545,g=fxm(357.529+.98560028*D,360),q=fxm(280.459+.98564736*D,360),L=fxm(q+1.915*Math.sin(g*RR)+.02*Math.sin(2*g*RR),360),e=23.439-3.6e-7*D,
+    RA=fxm(Math.atan2(Math.cos(e*RR)*Math.sin(L*RR),Math.cos(L*RR))/RR/15,24);return [Math.asin(Math.sin(e*RR)*Math.sin(L*RR))/RR,q/15-RA];}
+  function prayerTimes(date,lat,lon){var tz=-date.getTimezoneOffset()/60,jd=jd0(date.getFullYear(),date.getMonth()+1,date.getDate())-lon/360;
+    function mid(t){return fxm(12-sp(jd+t)[1],24);}
+    function sat(a,t,ccw){var dc=sp(jd+t)[0],c=(-Math.sin(a*RR)-Math.sin(dc*RR)*Math.sin(lat*RR))/(Math.cos(dc*RR)*Math.cos(lat*RR));c=Math.max(-1,Math.min(1,c));var v=Math.acos(c)/RR/15;return mid(t)+(ccw?-v:v);}
+    function asr(t){var dc=sp(jd+t)[0];return sat(-Math.atan(1/(2+Math.tan(Math.abs(lat-dc)*RR)))/RR,t,0);}
+    var T={fajr:5,sunrise:6,dhuhr:12,asr:13,maghrib:18,isha:18};
+    for(var it=0;it<2;it++){T={fajr:sat(18,T.fajr/24,1),sunrise:sat(.833,T.sunrise/24,1),dhuhr:mid(T.dhuhr/24),asr:asr(T.asr/24),maghrib:sat(.833,T.maghrib/24,0),isha:sat(18,T.isha/24,0)};}
+    var adj=tz-lon/15;Object.keys(T).forEach(function(k){T[k]=T[k]+adj;});return T;}
+  function fmtT(h){h=fxm(h,24);var H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H++;M=0;}H=H%24;return [(H%12||12)+':'+('0'+M).slice(-2),H>=12?'PM':'AM'];}
+  var ORD=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
+  function tick(){var n=new Date(),ck=key(n)+lang+JSON.stringify(OV);
+    if(ck!==cacheKey){cacheKey=ck;TM=prayerTimes(n,loc.lat,loc.lon);applyOV();
+      renderTList();}
+    $('clkT').textContent=n.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'});
+    var ts=Math.floor(n.getTime()/1000);if(sec0===null){sec0=[ts,n.getSeconds()*6];}
+    var sh=$('sh');sh.style.transform='rotate('+((ts-sec0[0])*6+sec0[1])+'deg)';if(!sh.classList.contains('go'))setTimeout(function(){sh.classList.add('go');},60);
+    $('mh').style.transform='rotate('+((n.getMinutes()+n.getSeconds()/60)*6)+'deg)';$('hh').style.transform='rotate('+(((n.getHours()%12)+n.getMinutes()/60)*30)+'deg)';
+    var nh=n.getHours()+n.getMinutes()/60+n.getSeconds()/3600,nk=null,nt=0,ord=['fajr','dhuhr','asr','maghrib','isha'];
+    for(var i=0;i<5;i++){if(TM[ord[i]]>nh){nk=ord[i];nt=TM[nk];break;}}
+    if(!nk){nk='fajr';nt=TM.fajr+24;}
+    var df=Math.max(0,Math.round((nt-nh)*3600)),hh=Math.floor(df/3600),mm=Math.floor(df%3600/60),ss=df%60;
+    $('nxName').textContent=t('p_'+(nk==='dhuhr'?'zohr':nk));$('nxIn').textContent=('0'+hh).slice(-2)+':'+('0'+mm).slice(-2)+':'+('0'+ss).slice(-2);
+    checkAlarms(n);tickEng(n);}
+
+  /* custom times + notifications */
+  var OV={},NS={on:false,alarm:false,awake:false,fu:true,type:'azan',vol:'h',azan:true,msg:true,mins:10,per:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1},azName:''},azUrl=null,azAudio=null,edK=null,fired={};
+  try{OV=JSON.parse(localStorage.getItem('salahTracker.times')||'{}')||{};var nj=JSON.parse(localStorage.getItem('salahTracker.ns')||'null');if(nj)NS=Object.assign(NS,nj);}catch(e){}
+  function saveNS(){sv('salahTracker.ns',JSON.stringify(NS));}
+  function nm(k){return t('p_'+(k==='dhuhr'?'zohr':k));}
+  function applyOV(){Object.keys(OV).forEach(function(k){var q=/^(\d{1,2}):(\d{2})$/.exec(OV[k]||'');if(q&&TM[k]!==undefined)TM[k]=+q[1]+(+q[2])/60;});}
+  var ORD5=['fajr','dhuhr','asr','maghrib','isha'];
+  function renderTList(){if(!TM)return;var h='';
+    ORD5.forEach(function(k){var f=fmtT(TM[k]);h+='<div class="tr"><b>'+nm(k)+'</b><button class="tbtn" data-k="'+k+'">'+f[0]+' <small>'+f[1]+'</small><i>'+(OV[k]?t('custom'):t('auto'))+'</i></button><button class="bell'+(NS.per[k]?' on':'')+'" data-b="'+k+'" aria-label="alert">'+(NS.per[k]?'🔔':'🔕')+'</button></div>';});
+    $('tList').innerHTML=h;}
+  function openT(k){var h=fxm(TM[k],24),H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H=(H+1)%24;M=0;}edK=k;$('tpT').textContent=nm(k);$('tIn').value=('0'+H).slice(-2)+':'+('0'+M).slice(-2);$('tpop').style.display='grid';}
+  function closeT(){$('tpop').style.display='none';}
+  function setOV(v){if(v===null)delete OV[edK];else OV[edK]=v;sv('salahTracker.times',JSON.stringify(OV));closeT();cacheKey='';tick();}
+  $('tList').addEventListener('click',function(e){var tb=e.target.closest('.tbtn');if(tb){openT(tb.dataset.k);return;}
+    var bl=e.target.closest('.bell');if(bl){var k=bl.dataset.b;NS.per[k]=NS.per[k]?0:1;saveNS();renderTList();document.querySelector('.bell[data-b="'+k+'"]').classList.add('wig');if(soundOn)tone(NS.per[k]?880:300,0,.15,'sine',.12);}});
+  $('tSave').onclick=function(){var v=$('tIn').value;if(/^\d{1,2}:\d{2}$/.test(v))setOV(v);};$('tAuto').onclick=function(){setOV(null);};$('tCancel').onclick=closeT;
+  $('tpop').addEventListener('click',function(e){if(e.target===$('tpop'))closeT();});
+  /* azan audio (own file stored in IndexedDB) */
+  function idb(cb){try{var r=indexedDB.open('salahTracker',1);r.onupgradeneeded=function(){r.result.createObjectStore('f');};r.onsuccess=function(){cb(r.result);};r.onerror=function(){cb(null);};}catch(e){cb(null);}}
+  function azPut(b,cb){idb(function(d){if(!d)return cb(false);var tx=d.transaction('f','readwrite');tx.objectStore('f').put(b,'azan');tx.oncomplete=function(){cb(true);};tx.onerror=function(){cb(false);};});}
+  function azDel(cb){idb(function(d){if(!d)return cb();var tx=d.transaction('f','readwrite');tx.objectStore('f').delete('azan');tx.oncomplete=cb;tx.onerror=cb;});}
+  idb(function(d){if(!d)return;var q=d.transaction('f').objectStore('f').get('azan');q.onsuccess=function(){if(q.result){azUrl=URL.createObjectURL(q.result);refreshNt();}};});
+  $('azFile').onclick=function(){$('azIn').click();};
+  $('azIn').onchange=function(e){var f=e.target.files[0];if(!f)return;azPut(f,function(ok){if(ok){azUrl=URL.createObjectURL(f);NS.azName=f.name.slice(0,30);saveNS();refreshNt();}});e.target.value='';};
+  $('azDef').onclick=function(){azDel(function(){azUrl=null;NS.azName='';saveNS();refreshNt();});};
+  var VOLS={n:.55,h:.9,m:1.4};
+  function bus(){var c=ac();if(!c)return null;
+    if(!bus.g){var cp=c.createDynamicsCompressor();cp.threshold.value=-22;cp.knee.value=12;cp.ratio.value=12;cp.attack.value=.003;cp.release.value=.25;
+      var lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6500;var g=c.createGain();g.connect(lp);lp.connect(cp);cp.connect(c.destination);bus.g=g;}
+    bus.g.gain.value=(VOLS[NS.vol]||VOLS.h)*1.8;return bus.g;}
+  function voice(f,t0,d,v,type){var c=ac(),b=bus();if(!c||!b)return;if(c.state==='suspended')c.resume();
+    var s=c.currentTime+t0,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain(),l=c.createOscillator(),lg=c.createGain();
+    o.type=type||'triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.003;g2.gain.value=.35;l.frequency.value=5.2;lg.gain.value=f*.006;
+    l.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
+    g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v,s+.05);g.gain.setValueAtTime(v,s+Math.max(.06,d-.3));g.gain.exponentialRampToValueAtTime(.0001,s+d);
+    o.connect(g);o2.connect(g2);g2.connect(g);g.connect(b);o.start(s);o2.start(s);l.start(s);var e=s+d+.05;o.stop(e);o2.stop(e);l.stop(e);}
+  function synthAzan(){var N=[[440,0,1.1],[440,1.25,.45],[466.16,1.75,.45],[440,2.25,.45],[392,2.75,.6],[369.99,3.4,.5],[392,3.95,.5],[440,4.5,1.5],[587.33,6.15,1.5],[523.25,7.75,.5],[466.16,8.3,.5],[440,8.85,1.6]];
+    N.forEach(function(n){voice(n[0],n[1],n[2]+.25,.5,'triangle');voice(n[0]/2,n[1],n[2]+.25,.22,'sine');});voice(146.83,0,10.6,.18,'sine');}
+  function synthChime(){[[880,0],[1108.73,.16],[1318.51,.32],[880,1.15],[1108.73,1.31],[1318.51,1.47],[1760,1.75]].forEach(function(n){voice(n[0],n[1],.9,.5,'sine');});}
+  function playAzan(){var c=ac();if(c&&c.state==='suspended')c.resume();
+    if(azUrl){try{if(azAudio)azAudio.pause();azAudio=new Audio(azUrl);azAudio.volume=1;try{if(c)c.createMediaElementSource(azAudio).connect(bus());}catch(e){}var p=azAudio.play();if(p&&p.catch)p.catch(function(){synthAzan();});}catch(e){synthAzan();}}else synthAzan();}
+  function playAlert(){if(NS.type==='notif')synthChime();else playAzan();}
+  var alT=null;
+  function stopAzan(){try{if(azAudio){azAudio.pause();azAudio=null;}}catch(e){}if(alT){clearInterval(alT);alT=null;}try{if(bus.g){bus.g.disconnect();bus.g=null;}}catch(e){}$('alertBox').style.display='none';}
+  function startLoop(){if(alT)clearInterval(alT);alT=setInterval(function(){playAlert();try{if(navigator.vibrate)navigator.vibrate([500,200,500]);}catch(e){}},NS.type==='notif'?4500:11500);}
+  $('aOk').onclick=stopAzan;
+  function notify(ti,bo){try{if('Notification' in window&&Notification.permission==='granted')new Notification(ti,{body:bo,tag:'salah-'+Date.now()});}
+    catch(e){try{navigator.serviceWorker.getRegistration().then(function(r){if(r)r.showNotification(ti,{body:bo});});}catch(e2){}}}
+  function fireAlert(k,type,test){var m=t(type==='a'?'msgA':type==='f'?'msgF':'msgP').replace('{n}',nm(k)).replace('{u}',name||'').replace('{m}',NS.mins),ti=(type==='a'?'🕌 ':type==='f'?'🤔 ':'⏰ ')+nm(k);
+    $('aT').textContent=ti;$('aB').textContent=m;$('alertBox').style.display='grid';
+    if(!test)notify(ti,m);try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}
+    if(type==='a'){playAlert();if(NS.alarm)startLoop();}else synthChime();}
+  function checkAlarms(n){if(!(NS.on||NS.alarm)||!TM)return;var ns=n.getHours()*3600+n.getMinutes()*60+n.getSeconds(),dk=key(n);
+    ORD5.forEach(function(k){if(!NS.per[k])return;var tg=Math.round(fxm(TM[k],24)*3600),a=dk+k+'a',m=dk+k+'m',pm=tg-NS.mins*60;
+      if(ns>=tg&&ns<tg+6&&!fired[a]){fired[a]=1;fireAlert(k,'a');}
+      if(NS.on&&NS.msg&&ns>=pm&&ns<pm+6&&!fired[m]){fired[m]=1;fireAlert(k,'m');}
+      var fk=dk+k+'f',tf=tg+20*60;if(NS.on&&NS.fu&&ns>=tf&&ns<tf+6&&!fired[fk]&&!day(dk)[k==='dhuhr'?'zohr':k]){fired[fk]=1;fireAlert(k,'f');}});}
+  /* keep screen awake so the alarm can ring */
+  var wl=null;
+  function wake(){try{if(NS.awake&&'wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){navigator.wakeLock.request('screen').then(function(l){wl=l;l.addEventListener('release',function(){wl=null;});}).catch(function(){});}
+    else if(!NS.awake&&wl){wl.release();wl=null;}}catch(e){}}
+  document.addEventListener('visibilitychange',wake);
+  /* phone calendar export (.ics) */
+  function icsStamp(d){return d.getUTCFullYear()+('0'+(d.getUTCMonth()+1)).slice(-2)+('0'+d.getUTCDate()).slice(-2)+'T'+('0'+d.getUTCHours()).slice(-2)+('0'+d.getUTCMinutes()).slice(-2)+'00Z';}
+  function buildICS(){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Salah Tracker//EN','CALSCALE:GREGORIAN'],now=icsStamp(new Date());
+    for(var i=0;i<30;i++){var d=addD(today,i),T=prayerTimes(d,loc.lat,loc.lon);
+      ORD5.forEach(function(k){var q=/^(\d{1,2}):(\d{2})$/.exec(OV[k]||''),mins=q?(+q[1])*60+(+q[2]):Math.round(fxm(T[k],24)*60),
+        s=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,mins),e=new Date(s.getTime()+10*60000);
+        L.push('BEGIN:VEVENT','UID:'+key(d)+'-'+k+'@salahtracker','DTSTAMP:'+now,'DTSTART:'+icsStamp(s),'DTEND:'+icsStamp(e),'SUMMARY:'+nm(k),
+          'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+nm(k),'TRIGGER:PT0M','END:VALARM',
+          'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+nm(k)+' - '+NS.mins+' min','TRIGGER:-PT'+NS.mins+'M','END:VALARM','END:VEVENT');});}
+    L.push('END:VCALENDAR');return L.join('\r\n');}
+  $('icsBtn').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buildICS()],{type:'text/calendar'}));a.download='namaz-alarms.ics';document.body.appendChild(a);a.click();a.remove();};
+  $('alOn').onclick=function(){NS.alarm=!NS.alarm;if(NS.alarm){NS.awake=true;var c=ac();if(c&&c.state==='suspended')c.resume();try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(refreshNt);}catch(e){}}saveNS();wake();refreshNt();};
+  $('alWake').onclick=function(){NS.awake=!NS.awake;saveNS();wake();refreshNt();};
+  function refreshNt(){var tg=function(id,v){var e=$(id);e.textContent=t(v?'on':'off');e.classList.toggle('on',!!v);};
+    tg('ntOn',NS.on);tg('ntMsg',NS.msg);tg('ntFu',NS.fu);tg('alOn',NS.alarm);tg('alWake',NS.awake);$('ntMin').value=NS.mins;
+    var pm='perm_n';try{if('Notification' in window)pm=Notification.permission==='granted'?'perm_g':Notification.permission==='denied'?'perm_d':'perm_p';}catch(e){}
+    $('ntStatus').textContent=t(pm)+' · '+(azUrl?(NS.azName||'audio'):t('nt_def'));}
+  $('ntOn').onclick=function(){NS.on=!NS.on;saveNS();var c=ac();if(c&&c.state==='suspended')c.resume();
+    if(NS.on){try{if('Notification' in window&&Notification.permission==='default'){var q=Notification.requestPermission();if(q&&q.then)q.then(refreshNt);}}catch(e){}}refreshNt();};
+  $('ntMsg').onclick=function(){NS.msg=!NS.msg;saveNS();refreshNt();};
+  $('ntMin').onchange=function(){NS.mins=+this.value;saveNS();};
+  $('azTest').onclick=function(){fireAlert('fajr','a',true);};
+  applyLang();wake();
+
+  function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function addD(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
+  var n0=new Date(),today=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()),sel=today,view=new Date(today.getFullYear(),today.getMonth(),1);
+  function day(k){return data[k]||{};}
+  function score(k){var d=day(k),s=0;P.forEach(function(p){if(d[p[0]])s+=PT[d[p[0]]];});return s;}
+  function done(k){var d=day(k),c=0;P.forEach(function(p){if(d[p[0]]&&d[p[0]]!=='m')c++;});return c;}
+  function miss(k){var d=day(k),c=0;P.forEach(function(p){if(d[p[0]]==='m')c++;});return c;}
+  function baseTotal(){var t=0;Object.keys(data).forEach(function(k){t+=score(k);});return t;}
+  function total(){var S=qStats();return baseTotal()+S.db+S.qb;}
+  function okDay(k,ty){return ty==='any'?done(k)>=1:done(k)===5;}
+  function streakT(ty){var d=today;if(!okDay(key(d),ty))d=addD(d,-1);var n=0;while(okDay(key(d),ty)){n++;d=addD(d,-1);}return n;}
+  function streak(){return streakT(STY);}
+
+  /* sound */
+  var ctx=null,chimed=false,appShown=false;
+  function ac(){if(!ctx){var C=window.AudioContext||window.webkitAudioContext;if(C)try{ctx=new C();}catch(e){}}return ctx;}
+  function tone(f,t,d,type,v){var c=ac();if(!c||(!soundOn&&!tone.f))return;var o=c.createOscillator(),g=c.createGain(),s=c.currentTime+t;
+    o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(v||.18,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+d);
+    o.connect(g);g.connect(c.destination);o.start(s);o.stop(s+d+.05);}
+  function chime(){var c=ac();if(!c||chimed)return;if(c.state==='suspended'){c.resume();}
+    chimed=true;[523.25,659.25,783.99,1046.5].forEach(function(f,i){tone(f,i*.16,.9,'sine',.2);tone(f*2,i*.16,.5,'triangle',.05);});}
+  function sfx(s){if(s==='m'){tone(160,0,.28,'sawtooth',.12);tone(110,.08,.3,'sawtooth',.1);}else if(s==='q'){tone(440,0,.25,'triangle',.15);}
+    else{tone(660,0,.18,'sine',.2);tone(s==='j'?1320:990,.09,.35,'sine',.2);}}
+  function unlock(){var c=ac();if(c&&c.state==='suspended')c.resume();if(c&&!chimed&&!appShown)chime();}
+  ['pointerdown','keydown','touchstart'].forEach(function(e){window.addEventListener(e,unlock,{passive:true});});
+
+  /* splash */
+  var spT=$('spT');
+  'Salah Tracker'.split('').forEach(function(ch,i){var s=document.createElement('span');s.textContent=ch===' '?'\u00a0':ch;s.style.animationDelay=(.55+i*.04)+'s';spT.appendChild(s);});
+  try{var c0=ac();if(c0&&c0.state==='running')chime();}catch(e){}
+  setTimeout(function(){$('splash').classList.add('out');setTimeout(function(){$('splash').style.display='none';},500);name?enterApp():askName();},1900);
+
+  function askName(){var n=$('nameScr');n.style.display='grid';requestAnimationFrame(function(){n.classList.remove('out');});$('nameIn').value=name;setTimeout(function(){$('nameIn').focus();},350);}
+  function goName(){var v=$('nameIn').value.trim().slice(0,24);
+    if(!v){var b=$('nbox');b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');return;}
+    name=v;try{localStorage.setItem(NK,v);}catch(e){}
+    chimed=false;chime();$('nameScr').classList.add('out');setTimeout(function(){$('nameScr').style.display='none';},500);enterApp();}
+  $('nameGo').onclick=goName;$('nameIn').addEventListener('keydown',function(e){if(e.key==='Enter')goName();});
+  $('hi').onclick=askName;
+  function enterApp(){appShown=true;$('uName').textContent=name;$('app').classList.add('on');applyLang();checkBadges(false);checkTargets(false);checkMs(false);checkWk(false);checkQuests(false);setTimeout(welcome,1800);}
+
+  /* floaters (arc + squash/stretch) */
+  function fl(x,y,txt,col,dx,dy,dot){var e=document.createElement('div');e.className='fl'+(dot?' dot':'');e.style.left=x+'px';e.style.top=y+'px';e.style.color=col;e.style.background=dot?col:'none';
+    e.style.setProperty('--dx',dx+'px');e.style.setProperty('--dy',dy+'px');var i=document.createElement('i');if(!dot)i.textContent=txt;e.appendChild(i);document.body.appendChild(e);setTimeout(function(){e.remove();},950);}
+  function burst(el,s){var r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,p=PT[s];
+    fl(x-14,y-10,(p>0?'+':'−')+Math.abs(p),COL[s],s==='m'?-20:24,s==='m'?70:-110,false);
+    var n=s==='j'?12:s==='m'?0:6;for(var i=0;i<n;i++){var a=Math.PI*(1.1+Math.random()*.8),d=40+Math.random()*60;fl(x,y,'',COL[s],Math.cos(a)*d*1.3,Math.sin(a)*d,true);}}
+  function party(){confetti(innerWidth/2,innerHeight*.55,150,3.4);setTimeout(function(){confetti(innerWidth*.2,innerHeight*.75,60,1.5);confetti(innerWidth*.8,innerHeight*.75,60,1.5);},260);for(var i=0;i<26;i++){var a=Math.random()*Math.PI*2,d=90+Math.random()*130;
+    fl(innerWidth/2,innerHeight*.45,'',['#ffd466','#5dffb0','#ff7ab6','#7fe9ff'][i%4],Math.cos(a)*d,Math.sin(a)*d-60,true);}
+    fl(innerWidth/2-60,innerHeight*.4,'Mashallah!','#ffd466',0,-90,false);tone(784,0,.3,'sine',.2);tone(1046,.12,.3,'sine',.2);tone(1318,.24,.6,'sine',.2);}
+
+  /* render */
+  var lastDay=null,lastTot=null,lastStr=null;
+  function countTo(el,from,to){var t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/450);el.textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(f);})(t0);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
+  function setNum(id,val,last){var el=$(id);el.classList.toggle('neg',val<0);if(last===null||last===val){el.textContent=val;}else countTo(el,last,val);return val;}
+  function renderStats(){var k=key(sel);lastDay=setNum('sDay',score(k),lastDay);lastTot=setNum('sTot',total(),lastTot);
+    $('sDayL').textContent=t(sel.getTime()===today.getTime()?'ptsToday':'ptsDay');renderStreak();renderXP();renderProg();renderEng();}
+  function renderDate(){$('dT').textContent=sel.toLocaleDateString(LOC(),{weekday:'long'});var diff=Math.round((sel-today)/864e5);
+    $('dS').textContent=sel.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'})+(diff===0?' ('+t('today')+')':diff===-1?' ('+t('yest')+')':'');
+    $('next').disabled=sel>=today;$('goToday').style.display=diff===0?'none':'block';}
+  function lbl(v){return v===undefined||v===null?'—':(v>0?'+':'−')+Math.abs(v);}
+  function renderPrayers(anim){var d=day(key(sel)),h='';
+    P.forEach(function(p,i){var cur=d[p[0]];
+      h+='<div class="pb '+p[0]+(cur&&cur!=='m'?' dn':'')+'" id="b-'+p[0]+'" style="'+(anim?'animation-delay:'+(i*.09)+'s':'animation:none')+'"><div class="ph"><b>'+t('p_'+p[0])+'</b><span>'+lbl(cur?PT[cur]:null)+'</span></div><div class="chips">';
+      S.forEach(function(s){h+='<button class="chip'+(cur===s[0]?' on':'')+'" data-p="'+p[0]+'" data-s="'+s[0]+'" aria-pressed="'+(cur===s[0])+'">'+t('s_'+s[0])+'<small>'+lbl(s[2])+'</small></button>';});
+      h+='</div></div>';});
+    $('prayers').innerHTML=h;}
+  function render(anim){renderDate();renderPrayers(anim);renderStats();}
+
+  $('prayers').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;
+    var k=key(sel),p=b.dataset.p,s=b.dataset.s,before=done(k);data[k]=data[k]||{};
+    var on=data[k][p]!==s;if(on)data[k][p]=s;else delete data[k][p];if(!Object.keys(data[k]).length)delete data[k];
+    save();renderDate();renderStats();
+    var blk=$('b-'+p),cur=day(k)[p];blk.querySelector('.ph span').textContent=lbl(cur?PT[cur]:null);
+    blk.querySelectorAll('.chip').forEach(function(c){var o=c.dataset.s===cur;c.classList.toggle('on',o);c.setAttribute('aria-pressed',o);});
+    document.querySelectorAll('.pb.lit').forEach(function(x){x.classList.remove('lit');});
+    if(on){b.classList.remove('sq');void b.offsetWidth;b.classList.add('sq');blk.classList.add('lit');setTimeout(function(){blk.classList.remove('lit');},900);
+      burst(b,s);sfx(s);if(s==='j'||s==='t'){var r0=b.getBoundingClientRect();confetti(r0.left+r0.width/2,r0.top,s==='j'?30:14,s==='j'?1.8:1.2);}if(s==='m'){blk.classList.remove('shake');void blk.offsetWidth;blk.classList.add('shake');}
+      if(done(k)===5&&before<5)setTimeout(party,350);}
+    blk.classList.toggle('dn',!!cur&&cur!=='m');checkBadges(true);checkTargets(true);checkMs(true);checkWk(true);checkQuests(true);
+    if(memOnly)alert('Browser storage band hai, data save nahi hoga.');});
+  function go(d){sel=d;view=new Date(d.getFullYear(),d.getMonth(),1);lastDay=null;render(true);}
+  $('prev').onclick=function(){go(addD(sel,-1));};$('next').onclick=function(){if(sel<today)go(addD(sel,1));};$('goToday').onclick=function(){go(today);};
+  $('export').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'salah-tracker',v:1,name:name,data:data},null,1)],{type:'application/json'}));
+    a.download='salah-backup-'+key(today)+'.json';document.body.appendChild(a);a.click();a.remove();};
+  $('import').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var j=JSON.parse(r.result),inc=j&&j.data;if(!inc||typeof inc!=='object')throw 0;
+    Object.keys(inc).forEach(function(k){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return;var dst={};P.forEach(function(p){if(/^[jtqm]$/.test(inc[k][p[0]]||''))dst[p[0]]=inc[k][p[0]];});
+      if(Object.keys(dst).length)data[k]=Object.assign({},data[k]||{},dst);});save();lastDay=lastTot=lastStr=null;render(true);drawTab();}catch(x){alert(t('bad'));}e.target.value='';};r.readAsText(f);};
+
+  /* ===== v2: streak types, xp, progress block, badges, toast, confetti, theme ===== */
+  var LVT=[0,100,300,600,1000,1600,2500,4000],EMO6=['🌙','🔥','⚡','🚀','💎','👑'];
+  function xpInfo(p){p=Math.max(0,p);var l=0;for(var i=0;i<LVT.length;i++)if(p>=LVT[i])l=i;return {l:l,p:p,from:LVT[l],to:l+1<LVT.length?LVT[l+1]:null};}
+  function lvName(l){return t('lv'+(l+1));}
+  function lvlSound(){[523.25,659.25,783.99,1046.5].forEach(function(f,i){tone(f,i*.12,.6,'sine',.2);});}
+  function renderXP(){var x=xpInfo(total()),pc=x.to===null?100:Math.round((x.p-x.from)/(x.to-x.from)*100);
+    $('xpL').textContent=t('lvl')+' '+(x.l+1)+' · '+lvName(x.l);$('xpV').textContent=x.to===null?x.p+' XP':x.p+' / '+x.to+' XP';$('xpF').style.width=pc+'%';
+    if(lastLv!==null&&x.l>lastLv){toast('🆙',t('lvl')+' '+(x.l+1)+' · '+lvName(x.l),t('lvUp'));confetti(innerWidth/2,innerHeight*.4,90,2.6);if(soundOn)lvlSound();}
+    lastLv=x.l;}
+  /* motivation messages: never repeats until a whole pool is used (stride walk over the pool) */
+  var STRD={g:337,q:211,m:211},NN={g:1000,q:512,m:512};
+  function loadMQ(){if(MQ)return MQ;try{MQ=JSON.parse(localStorage.getItem('salahTracker.mq')||'null');}catch(e){MQ=null;}
+    if(!MQ||!MQ.n||!MQ.h||!MQ.o)MQ={n:{g:0,q:0,m:0},h:{},o:{g:Math.floor(Math.random()*1000),q:Math.floor(Math.random()*512),m:Math.floor(Math.random()*512)}};return MQ;}
+  function saveMQ(){sv('salahTracker.mq',JSON.stringify(MQ));}
+  function hashS(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h);}
+  function pickIdx(cat,slot,persist){var q=loadMQ();if(q.h[slot]!==undefined)return q.h[slot];if(!persist)return hashS(slot)%NN[cat];
+    var n=q.n[cat]||0,idx=(n*STRD[cat]+q.o[cat])%NN[cat];q.n[cat]=n+1;q.h[slot]=idx;saveMQ();return idx;}
+  function compose(cat,idx,pk){var L=MS[cat][LI[lang]],a=L[0],b=L[1],c=L[2],i=idx%a.length,j=Math.floor(idx/a.length)%b.length,k=Math.floor(idx/(a.length*b.length))%c.length;
+    return (a[i]+' '+b[j]+' '+c[k]).replace(/\{u\}/g,function(){return name||'';}).replace(/\{n\}/g,function(){return t('p_'+pk);});}
+  function startMsg(){var dd=Math.floor((today-new Date(today.getFullYear(),0,0))/864e5),L=SM[LI[lang]];return L[dd%L.length];}
+  /* badges */
+  var BD=[{id:'first',e:'🌱',ok:function(s){return s.n>=1;}},{id:'jam1',e:'🕌',ok:function(s){return s.j>=1;}},{id:'perfect',e:'⭐',ok:function(s){return s.pf>=1;}},{id:'s3',e:'🔥',ok:function(s){return s.sa>=3;}},
+    {id:'s7',e:'🏆',ok:function(s){return s.sa>=7;}},{id:'s30',e:'👑',ok:function(s){return s.sa>=30;}},{id:'fajr7',e:'🌅',ok:function(s){return s.fr>=7;}},{id:'jam50',e:'💎',ok:function(s){return s.j>=50;}},
+    {id:'pts500',e:'🎯',ok:function(s){return s.tp>=500;}},{id:'pts1000',e:'🚀',ok:function(s){return s.tp>=1000;}},{id:'ms7',e:'🏅',ok:function(s){return s.ms>=7;}},{id:'asr7',e:'🛡️',ok:function(s){return s.ar>=7;}}];
+  function bstats(){var n=0,j=0,pf=0,ms=0;Object.keys(data).forEach(function(k){var d=data[k];P.forEach(function(p){if(d[p[0]]){n++;if(d[p[0]]==='j')j++;}});if(done(k)===5)pf++;if(msAll(kd(k)))ms++;});
+    return {n:n,j:j,pf:pf,ms:ms,tp:total(),sa:bestStreak('all'),fr:runBest(function(k){var v=day(k).fajr;return !!v&&v!=='m';}),ar:runBest(function(k){var v=day(k).asr;return !!v&&v!=='m';})};}
+  function loadBdg(){if(BDG)return BDG;try{BDG=JSON.parse(localStorage.getItem('salahTracker.bdg')||'null');}catch(e){BDG=null;}if(BDG&&!Array.isArray(BDG))BDG=null;return BDG;}
+  function renderBadges(){var u=loadBdg()||[];$('badges').innerHTML=BD.map(function(b,i){var on=u.indexOf(b.id)>=0;return '<div class="bdg '+(on?'on':'off')+'" style="animation-delay:'+(i*.06)+'s"><span class="e">'+(on?b.e:'🔒')+'</span><b>'+t('b_'+b.id)+'</b><small>'+t('bd_'+b.id)+'</small></div>';}).join('');$('bdCnt').textContent=u.length+' / '+BD.length;}
+  function checkBadges(ann){var s=bstats(),cur=BD.filter(function(b){return b.ok(s);}).map(function(b){return b.id;}),old=loadBdg(),first=(old===null);if(first)old=[];
+    var nw=cur.filter(function(i){return old.indexOf(i)<0;});
+    if(nw.length||first){BDG=old.concat(nw);sv('salahTracker.bdg',JSON.stringify(BDG));}
+    if(ann&&!first)nw.forEach(function(id,i){var b=BD.filter(function(x){return x.id===id;})[0];setTimeout(function(){toast(b.e,t('bd_new'),t('b_'+id)+' · '+t('bd_'+id));confetti(innerWidth/2,innerHeight*.35,60,2);if(soundOn)lvlSound();},700+i*1800);});
+    if(curTab===4)renderBadges();}
+  /* toast */
+  function toast(e,ti,su,ms){var el=document.createElement('div');el.className='toast';el.innerHTML='<span class="e"></span><div><b></b><small></small></div>';
+    el.querySelector('.e').textContent=e;el.querySelector('b').textContent=ti;el.querySelector('small').textContent=su||'';$('toast').appendChild(el);
+    setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove();},500);},ms||3800);}
+  /* confetti with gravity, drag and flutter */
+  var cv=null,cx=null,parts=[],cfR=0;
+  function cfSize(){cv.width=innerWidth;cv.height=innerHeight;}
+  function confetti(x,y,n,pw){try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;}catch(e){}
+    if(!cv){cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:95';document.body.appendChild(cv);cx=cv.getContext('2d');cfSize();addEventListener('resize',cfSize);}
+    var cols=['#ffd54a','#5dffb0','#ff7ab6','#7fe9ff','#ff8a3a','#b49bff'];
+    for(var i=0;i<n;i++){var a=-Math.PI/2+(Math.random()-.5)*(pw||1.6),sp=7+Math.random()*10;
+      parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,rot:Math.random()*6,vr:(Math.random()-.5)*.5,w:6+Math.random()*7,h:4+Math.random()*6,c:cols[i%cols.length],l:0,m:80+Math.random()*70,sw:Math.random()*6,r:Math.random()<.3});}
+    if(!cfR)cfR=requestAnimationFrame(cfLoop);}
+  function cfLoop(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(function(p){return p.l<p.m&&p.y<cv.height+40;});
+    parts.forEach(function(p){p.l++;p.vx*=.985;p.vy=p.vy*.985+.32;p.x+=p.vx+Math.sin(p.l/7+p.sw)*.7;p.y+=p.vy;p.rot+=p.vr;
+      var al=p.l>p.m*.7?1-(p.l-p.m*.7)/(p.m*.3):1;cx.save();cx.globalAlpha=Math.max(0,al);cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;
+      if(p.r){cx.beginPath();cx.arc(0,0,p.w/2.4,0,6.3);cx.fill();}else cx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.l/5+p.sw)));cx.restore();});
+    if(parts.length)cfR=requestAnimationFrame(cfLoop);else{cfR=0;cx.clearRect(0,0,cv.width,cv.height);}}
+  /* controls */
+  function setMeta(){try{var m=document.querySelector('meta[name=theme-color]');if(m)m.content={emerald:'#06161a',night:'#060a1d',dawn:'#220f1c',royal:'#0b0620',ocean:'#031a24',desert:'#1e1405',rose:'#250818'}[TH];}catch(e){}}
+  function refreshExtra(){[['#alType','ty',NS.type],['#volSeg','v',NS.vol],['#thSeg','th',TH],['#lbSeg','m',LBM],['#skSeg','sk',STY],['#anSeg','r',ANR]].forEach(function(a){document.querySelectorAll(a[0]+' button').forEach(function(b){b.classList.toggle('on',b.dataset[a[1]]===a[2]);});});
+    if(typeof QD!=='undefined'&&QD)document.querySelectorAll('#thSeg button').forEach(function(b){b.classList.toggle('lk',!!THL[b.dataset.th]&&lvNow()<THL[b.dataset.th]);});}
+  function segClick(id,fn){$(id).addEventListener('click',function(e){var b=e.target.closest('button');if(b)fn(b);});}
+  segClick('alType',function(b){NS.type=b.dataset.ty;saveNS();refreshExtra();if(NS.type==='notif')synthChime();});
+  segClick('volSeg',function(b){NS.vol=b.dataset.v;saveNS();refreshExtra();synthChime();});
+  segClick('lbSeg',function(b){LBM=b.dataset.m;refreshExtra();renderLb();});
+  function setSty(ty){STY=ty;sv('salahTracker.stype',ty);lastStr=null;refreshExtra();renderStats();if(curTab===3)renderAna();if(soundOn)sfx('j');}
+  document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest('.btn,.chip,.mini,.tbtn,.seg button,.stk,.bell,.tools button,.tools label');if(!b)return;
+    var r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,i=document.createElement('ins');i.className='rip';i.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';
+    b.appendChild(i);setTimeout(function(){i.remove();},700);},{passive:true});
+  (function(){var s=document.createElement('div');s.id='sky';for(var i=0;i<42;i++){var e=document.createElement('i'),z=1+Math.random()*2;e.className='star';
+    e.style.cssText='left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;width:'+z+'px;height:'+z+'px;animation-delay:'+(Math.random()*4)+'s;animation-duration:'+(2.4+Math.random()*3)+'s';s.appendChild(e);}
+    document.body.insertBefore(s,document.body.firstChild);})();
+  setMeta();refreshExtra();
+
+  /* ===== v3: helpers ===== */
+  function kd(k){var q=k.split('-');return new Date(+q[0],+q[1]-1,+q[2]);}
+  function wkStart(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+  function doy(d){return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);}
+  function pct(a,b){return b?Math.round(a/b*100):0;}
+  function missionsFor(d){var n=doy(d),E=MSD.filter(function(m){return m.lvl==='easy';}),M=MSD.filter(function(m){return m.lvl==='med';}),H=MSD.filter(function(m){return m.lvl==='hard';});
+    return [E[n%E.length],M[(n*3+1)%M.length],H[n%H.length]];}
+  function msAll(d){var dd=day(key(d));return missionsFor(d).every(function(m){return m.ok(dd);});}
+  /* streak card */
+  function renderStreak(){var s=streakT(STY),okT=okDay(key(today),STY);lastStr=setNum('sStr',s,lastStr);
+    $('skUnit').textContent=t('sk_unit');$('skLbl').textContent=t(STY==='any'?'stk_any':'stk_all');
+    $('skSub').textContent=t('sk_best').replace('{b}',bestStreak(STY))+' · '+t(okT?'sk_ok':'sk_no');$('skCard').classList.toggle('z',s===0);
+    var h='';for(var i=6;i>=0;i--){var d=addD(today,-i),ok=okDay(key(d),STY);h+='<div><i class="'+(ok?'f':i===0?'t':'')+'">✓</i><span>'+d.toLocaleDateString(LOC(),{weekday:'narrow'})+'</span></div>';}
+    $('skWeek').innerHTML=h;}
+  /* nudges */
+  function pendList(){var out=[];if(!TM)return out;var n=new Date(),nh=n.getHours()+n.getMinutes()/60,d=day(key(today));
+    ORD5.forEach(function(k){var pk=k==='dhuhr'?'zohr':k;if(TM[k]<nh&&!d[pk])out.push(pk);});return out;}
+  function renderNudge(){var h='',pl=[];
+    if(sel.getTime()===today.getTime()){pl=pendList();var dn=done(key(today)),s=streakT(STY),okT=okDay(key(today),STY);
+      if(pl.length)h+='<div class="nd warn"><b>⏳ '+t('nd_title')+'</b><p>'+t('nd_pending')+'</p><div class="pdcs">'+pl.map(function(p){return '<button class="pdc" data-p="'+p+'">'+t('p_'+p)+'</button>';}).join('')+'</div></div>';
+      if(s>0&&!okT)h+='<div class="nd risk"><p>'+(STY==='any'?t('nd_risk_any').replace('{s}',s):t('nd_risk').replace('{s}',s).replace('{r}',5-dn))+'</p></div>';
+      else if(dn===5)h+='<div class="nd ok"><p>✅ '+t('nd_allgood')+'</p></div>';
+      else if(s===0&&dn===0&&!pl.length)h+='<div class="nd"><p>🌱 '+t('nd_start')+'</p></div>';}
+    $('ndBox').innerHTML=h;try{document.title=pl.length?'('+pl.length+') Salah Tracker':'Salah Tracker';}catch(e){}}
+  $('ndBox').addEventListener('click',function(e){var b=e.target.closest('.pdc');if(!b)return;var el=$('b-'+b.dataset.p);if(!el)return;
+    try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(x){}el.classList.add('pulse');setTimeout(function(){el.classList.remove('pulse');},1800);});
+  function tickEng(n){if(n.getMinutes()!==lastMin){lastMin=n.getMinutes();if(appShown)renderNudge();}}
+  /* missions, weekly goal, reminder */
+  function renderMs(){var d=day(key(sel)),L=missionsFor(sel),h='';
+    L.forEach(function(m){var ok=m.ok(d);h+='<div class="ms'+(ok?' on':'')+'"><i class="mk">'+(ok?'✓':'')+'</i><span>'+t(m.id)+'</span><b>+'+MW[m.lvl]+'</b><em class="'+m.lvl+'">'+t('ms_'+m.lvl)+'</em></div>';});
+    $('msList').innerHTML=h+(L.every(function(m){return m.ok(d);})?'<p class="msDone">'+t('ms_done')+'</p>':'');}
+  function wkCount(){var s=wkStart(today),c=0;for(var i=0;i<7;i++)c+=done(key(addD(s,i)));return c;}
+  function renderWk(){var x=wkCount();$('wkV').textContent=t('wk_sub').replace('{x}',x);$('wkF').style.width=Math.min(100,x/35*100)+'%';
+    $('wkN').textContent=x>=35?t('wk_done'):t('wk_left').replace('{r}',35-x);}
+  function checkWk(ann){var k=key(wkStart(today)),f=null;try{f=localStorage.getItem('salahTracker.wkd');}catch(e){}
+    if(wkCount()>=35&&f!==k){sv('salahTracker.wkd',k);if(ann){toast('🎉',t('wk_done'),'',4200);confetti(innerWidth/2,innerHeight*.45,120,3);if(soundOn)lvlSound();}}}
+  function renderRem(){var r=RMD[doy(today)%RMD.length];$('rmT').textContent='“'+r[LI[lang]]+'”';$('rmS').textContent=r[3];}
+  function renderEng(){renderNudge();renderMs();renderWk();renderRem();}
+  function welcome(){if(welcomed)return;welcomed=true;var s=streakT(STY),pl=pendList(),m=(s>0?t('wl_streak').replace('{s}',s):t('wl_new')).replace('{u}',name||'');
+    if(pl.length)m+=' '+t('wl_pend').replace('{n}',pl.map(function(p){return t('p_'+p);}).join(', '));toast(s>0?'🔥':'🕌',t('hi')+(name?', '+name:''),m,5600);}
+  /* ===== progress card ===== */
+  function renderProg(){var k=key(sel),d=day(k),dn=done(k),pts=score(k),last=null,isT=sel.getTime()===today.getTime();
+    P.forEach(function(p){if(d[p[0]])last=p[0];});
+    var cls='t0',emo=EMO6[0],tt=t('tr0'),msg;
+    if(!last){msg=isT?startMsg():t('pg_none');}
+    else{var st=d[last],cat=st==='m'?'m':st==='q'?'q':'g';msg=compose(cat,pickIdx(cat,k+'|'+last+'|'+st,isT),last);
+      if(st==='m'){cls='mi';emo='💙';tt=t('trm');}else if(st==='q'){cls='qa';emo='🌤️';tt=t('trq');}
+      else{var tr=Math.min(5,Math.max(1,dn));cls='t'+tr;emo=EMO6[tr];tt=t('tr'+tr);}}
+    $('prog').className='prog '+cls;$('pgEmo').textContent=emo;$('pgTier').textContent=tt;$('pgSub').textContent=t('pg_sub').replace('{d}',dn).replace('{p}',pts);
+    var C=2*Math.PI*26,sg=C/5,r='<circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/>';
+    P.forEach(function(p,i){var v=d[p[0]];r+='<circle cx="32" cy="32" r="26" fill="none" stroke="'+(v?COL[v]:'rgba(255,255,255,.16)')+'" stroke-width="6" stroke-dasharray="'+(sg-4)+' '+C+'" transform="rotate('+(-90+i*72+2.5)+' 32 32)"'+(v?' style="filter:drop-shadow(0 0 4px '+COL[v]+')"':'')+'/>';});
+    r+='<text x="32" y="38" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Poppins,sans-serif">'+dn+'<tspan font-size="10" opacity=".7">/5</tspan></text>';
+    $('pgRing').innerHTML=r;
+    var pm=$('pgMsg');if(pm.textContent!==msg){pm.textContent=msg;pm.classList.remove('swap');void pm.offsetWidth;pm.classList.add('swap');}}
+  /* ===== analysis ===== */
+  function perAt(r,o){var s,e;
+    if(r==='week'){s=addD(wkStart(today),o*7);e=addD(s,6);}
+    else if(r==='month'){s=new Date(today.getFullYear(),today.getMonth()+o,1);e=new Date(s.getFullYear(),s.getMonth()+1,0);}
+    else if(r==='year'){s=new Date(today.getFullYear()+o,0,1);e=new Date(s.getFullYear(),11,31);}
+    else{var ks=Object.keys(data).sort();s=ks.length?kd(ks[0]):new Date(today);e=new Date(today);}
+    return {s:s,e:e};}
+  function pStat(s,e){var o={N:0,pts:0,j:0,t:0,q:0,m:0,perf:0,pp:{},wd:[0,0,0,0,0,0,0],wn:[0,0,0,0,0,0,0]},tk=key(today);
+    P.forEach(function(p){o.pp[p[0]]={j:0,t:0,q:0,m:0,N:0};});
+    for(var d=new Date(s.getFullYear(),s.getMonth(),s.getDate());d<=e&&d<=today;d=addD(d,1)){var k=key(d),dd=day(k);
+      if(k===tk&&!Object.keys(dd).length)continue;var sc=ptsOf(dd),wi=(d.getDay()+6)%7;o.N++;o.pts+=sc;o.wd[wi]+=sc;o.wn[wi]++;
+      P.forEach(function(p){var v=dd[p[0]];o.pp[p[0]].N++;if(v&&/^[jtqm]$/.test(v)){o[v]++;o.pp[p[0]][v]++;}});if(done(k)===5)o.perf++;}
+    o.tot=o.N*5;o.logged=o.j+o.t+o.q+o.m;o.unm=o.tot-o.logged;return o;}
+  function barsH(items){var mx=0;items.forEach(function(x){mx=Math.max(mx,Math.abs(x.v));});mx=mx||1;
+    return items.map(function(x,i){var r=Math.max(.04,Math.abs(x.v)/mx);return '<div class="bar'+(x.c?' '+x.c:'')+'"><span>'+(x.t!==undefined?x.t:x.v)+'</span><i class="'+(x.v<0?'neg':'')+'" style="height:calc((100% - 34px)*'+r+');animation-delay:'+(i*.03)+'s"></i><em>'+(x.l||'')+'</em></div>';}).join('');}
+  function renderAna(){refreshExtra();var pr=perAt(ANR,ANO),s=pr.s,e=pr.e>today?new Date(today):pr.e,st=pStat(s,e),N=st.N,tot=st.tot||1,fd=null,ks=Object.keys(data).sort();if(ks.length)fd=kd(ks[0]);
+    var lb=ANR==='week'?pr.s.toLocaleDateString(LOC(),{day:'numeric',month:'short'})+' – '+pr.e.toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'}):ANR==='month'?pr.s.toLocaleDateString(LOC(),{month:'long',year:'numeric'}):ANR==='year'?String(pr.s.getFullYear()):t('an_all');
+    $('anLbl').textContent=lb;$('anNav').style.display=ANR==='all'?'none':'';$('anNext').disabled=ANO>=0;$('anPrev').disabled=!fd||perAt(ANR,ANO-1).e<fd;
+    var rp=(st.j+st.t+st.q)/tot,on=(st.j+st.t)/tot,jm=st.j/tot,sc=N?Math.round(100*(.5*rp+.3*on+.2*jm)):0,g=sc<30?1:sc<50?2:sc<70?3:sc<85?4:5;
+    $('anSc').textContent=sc;$('anRing').style.setProperty('--pc',sc+'%');$('anGr').textContent=t('gr'+g);$('anSub').textContent=t('an_days').replace('{n}',N);
+    var prev=null,cmp='';if(ANR!=='all'){var p2=perAt(ANR,ANO-1);prev=pStat(p2.s,p2.e);if(prev.N&&prev.pts>0&&N){var ca=st.pts/N,pa=prev.pts/prev.N,dv=Math.round((ca-pa)/pa*100);cmp=(dv>=0?'▲ ':'▼ ')+Math.abs(dv)+'%';prev.dv=dv;}else prev=null;}
+    $('anCmp').textContent=cmp;$('anCmp').style.color=cmp&&cmp.charAt(0)==='▲'?'#7dffb5':'#ff8a7a';
+    $('aK').innerHTML=[[st.pts,'an_pts'],[N?(st.pts/N).toFixed(1):0,'a_avg'],[st.perf+'/'+N,'an_perf'],[pct(st.j+st.t+st.q,st.tot)+'%','an_prayed'],[pct(st.j+st.t,st.tot)+'%','an_ontime'],[pct(st.j,st.tot)+'%','s_j'],[st.m,'an_miss'],[st.unm,'an_unm'],[bestStreak(STY),'a_best']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+t(x[1])+'</span></div>';}).join('');
+    /* trend chart */
+    var it=[],cls='',tk=key(today),mp={};Object.keys(data).forEach(function(k){var m=k.slice(0,7);mp[m]=(mp[m]||0)+score(k);});
+    if(ANR==='week'){for(var i=0;i<7;i++){var d=addD(pr.s,i),v=ptsOf(day(key(d)));it.push({v:v,l:d.toLocaleDateString(LOC(),{weekday:'short'}),c:d>today?'fu':key(d)===tk?'cur':''});}}
+    else if(ANR==='month'){cls='dense';var dm=pr.e.getDate();for(var i2=1;i2<=dm;i2++){var d2=new Date(pr.s.getFullYear(),pr.s.getMonth(),i2);it.push({v:ptsOf(day(key(d2))),l:(i2===1||i2%5===0)?i2:'',c:d2>today?'fu':key(d2)===tk?'cur':''});}}
+    else{var from=ANR==='year'?new Date(pr.s.getFullYear(),0,1):new Date(today.getFullYear(),today.getMonth()-Math.min(11,Math.max(0,(today.getFullYear()*12+today.getMonth())-(s.getFullYear()*12+s.getMonth()))),1),cnt=ANR==='year'?12:(today.getFullYear()*12+today.getMonth())-(from.getFullYear()*12+from.getMonth())+1;
+      for(var i3=0;i3<cnt;i3++){var d3=new Date(from.getFullYear(),from.getMonth()+i3,1),mk=key(d3).slice(0,7),isF=d3>today;it.push({v:mp[mk]||0,l:d3.toLocaleDateString(LOC(),{month:'short'}),c:isF?'fu':(d3.getFullYear()===today.getFullYear()&&d3.getMonth()===today.getMonth())?'cur':''});}
+      cls=it.length>8?'dense':'';}
+    $('bars').className='bars '+cls;$('bars').innerHTML=barsH(it);
+    /* heatmap */
+    var showH=ANR==='year'||ANR==='all';$('heatCard').style.display=showH?'':'none';
+    if(showH){var hs=ANR==='year'?wkStart(new Date(pr.s.getFullYear(),0,1)):wkStart(addD(today,-364)),he=ANR==='year'?addD(wkStart(new Date(pr.s.getFullYear(),11,31)),6):addD(wkStart(today),6),hh='';
+      for(var d4=hs;d4<=he;d4=addD(d4,1)){var k4=key(d4),c4='';if(d4>today||(ANR==='year'&&d4.getFullYear()!==pr.s.getFullYear()))c4='fu';else if(data[k4]){var sc4=score(k4);c4=sc4>=50?'c5':sc4>=30?'c4':sc4>=15?'c3':sc4>0?'c2':'c1';}
+        hh+='<i class="'+c4+'" title="'+k4+'"></i>';}$('heat').innerHTML=hh;}
+    /* by prayer */
+    var wk=null,wp=101,sg=null,sp=-1,h='';
+    P.forEach(function(p){var o=st.pp[p[0]],n=o.N||1,pc=pct(o.j+o.t,o.N);if(o.N>=3){if(pc<wp){wp=pc;wk=p[0];}if(pc>sp){sp=pc;sg=p[0];}}
+      h+='<div class="ar"><b>'+t('p_'+p[0])+'</b><div class="stack">'+['j','t','q','m'].map(function(c){return '<i style="width:'+(o[c]/n*100)+'%;background:'+COL[c]+'"></i>';}).join('')+'</div><span>'+pc+'%</span></div>';});
+    $('byP').innerHTML=h;$('byLg').innerHTML=['j','t','q','m'].map(function(c){return '<span><i style="background:'+COL[c]+'"></i>'+t('s_'+c)+'</span>';}).join('')+'<span><i style="background:rgba(255,255,255,.18)"></i>'+t('an_unm')+'</span>';
+    /* weekday */
+    var wi=[],best=-1,worst=-1,bv=-1e9,wv=1e9,nw=0;
+    for(var q=0;q<7;q++){var av=st.wn[q]?st.wd[q]/st.wn[q]:null;wi.push(av);if(av!==null){nw++;if(av>bv){bv=av;best=q;}if(av<wv){wv=av;worst=q;}}}
+    $('wdays').innerHTML=barsH(wi.map(function(av,q){return {v:av===null?0:av,t:av===null?'–':Math.round(av),l:new Date(2026,0,5+q).toLocaleDateString(LOC(),{weekday:'short'}),c:nw>1&&q===best?'hi':nw>2&&q===worst?'lo':''};}));
+    /* insights */
+    var I=[];if(!N)I.push(['ℹ️',t('an_none')]);else{
+      if(sg&&wk&&sg!==wk){I.push(['💪',t('i_strong').replace('{p}',t('p_'+sg)).replace('{v}',sp)]);I.push(['🎯',t('i_weak').replace('{p}',t('p_'+wk)).replace('{v}',wp)]);}
+      if(nw>=3){var wn=function(q){return new Date(2026,0,5+q).toLocaleDateString(LOC(),{weekday:'long'});};I.push(['📅',t('i_bwd').replace('{d}',wn(best))]);I.push(['🪫',t('i_wwd').replace('{d}',wn(worst))]);}
+      if(prev)I.push([prev.dv>=0?'📈':'📉',t(prev.dv>=0?'i_up':'i_dn').replace('{v}',Math.abs(prev.dv))]);
+      if(st.perf>0)I.push(['⭐',t('i_perf').replace('{v}',st.perf)]);
+      if(wk&&wp<70)I.push(['💡',t('i_tip').replace('{p}',t('p_'+wk))]);}
+    $('insights').innerHTML=I.map(function(x){return '<div class="ins"><em>'+x[0]+'</em><span>'+x[1]+'</span></div>';}).join('');
+    /* records */
+    var bd=null,bw=null,bm=null,wm={},mm={},n2=0,j2=0,fmt={day:'numeric',month:'short',year:'numeric'};
+    Object.keys(data).forEach(function(k){var sc=score(k),dt=kd(k),wk2=key(wkStart(dt)),mk=k.slice(0,7);if(!bd||sc>bd.v)bd={k:k,v:sc};wm[wk2]=(wm[wk2]||0)+sc;mm[mk]=(mm[mk]||0)+sc;P.forEach(function(p){var v=data[k][p[0]];if(v){n2++;if(v==='j')j2++;}});});
+    Object.keys(wm).forEach(function(k){if(!bw||wm[k]>bw.v)bw={k:k,v:wm[k]};});Object.keys(mm).forEach(function(k){if(!bm||mm[k]>bm.v)bm={k:k,v:mm[k]};});
+    var R=[];if(bd){R.push([t('r_day'),bd.v,kd(bd.k).toLocaleDateString(LOC(),fmt)]);R.push([t('r_week'),bw.v,kd(bw.k).toLocaleDateString(LOC(),fmt)]);R.push([t('r_month'),bm.v,kd(bm.k+'-01').toLocaleDateString(LOC(),{month:'long',year:'numeric'})]);}
+    R.push([t('r_sA'),bestStreak('all'),'']);R.push([t('r_sB'),bestStreak('any'),'']);R.push([t('r_tot'),n2,'']);R.push([t('r_jam'),j2,'']);
+    $('recs').innerHTML=R.map(function(x){return '<div class="rec"><span>'+x[0]+'</span><b>'+x[1]+(x[2]?'<small>'+x[2]+'</small>':'')+'</b></div>';}).join('');}
+  segClick('anSeg',function(b){ANR=b.dataset.r;ANO=0;renderAna();});
+  $('anPrev').onclick=function(){ANO--;renderAna();};$('anNext').onclick=function(){if(ANO<0){ANO++;renderAna();}};
+  segClick('skSeg',function(b){setSty(b.dataset.sk);});
+  $('ntFu').onclick=function(){NS.fu=!NS.fu;saveNS();refreshNt();};
+
+  /* ===== v4: bonus points, quests, missions tab, themes ===== */
+  var MW={easy:5,med:10,hard:20},QW={easy:10,med:25,hard:50,epic:100},THL={royal:2,ocean:3,desert:4,rose:5},THN={royal:'th_royal',ocean:'th_ocean',desert:'th_desert',rose:'th_rose'};
+  var QD=[['pray',10,0,'easy'],['pray',50,3,'easy'],['pray',150,7,'med'],['pray',400,21,'med'],['pray',1000,60,'hard'],['jam',5,0,'easy'],['jam',25,5,'med'],['jam',100,21,'hard'],['jam',300,60,'epic'],
+    ['perf',1,0,'easy'],['perf',3,3,'med'],['perf',10,10,'med'],['perf',30,30,'hard'],['perf',60,60,'epic'],['str',3,0,'easy'],['str',7,5,'med'],['str',14,14,'hard'],['str',30,30,'epic'],
+    ['fajr',5,0,'easy'],['fajr',15,7,'med'],['fajr',30,21,'hard'],['asr',10,7,'med'],['isha',10,7,'med'],['pts',100,0,'easy'],['pts',500,7,'med'],['pts',1500,21,'hard'],['pts',3000,45,'epic'],
+    ['ms',5,2,'easy'],['ms',20,10,'med'],['ms',60,30,'hard'],['ont',20,1,'easy'],['ont',100,10,'med'],['ont',300,30,'hard']].map(function(q){return {id:q[0]+q[1],ty:q[0],n:q[1],u:q[2],w:q[3]};});
+  var QI={pray:'🕌',jam:'👥',perf:'⭐',str:'🔥',fajr:'🌅',asr:'🌇',isha:'🌙',pts:'🎯',ms:'🏅',ont:'⏱️'};
+  function daysUsed(){var f=null;try{f=localStorage.getItem('salahTracker.first');}catch(e){}if(!f){f=key(today);sv('salahTracker.first',f);}
+    var ks=Object.keys(data).sort();if(ks.length&&ks[0]<f){f=ks[0];sv('salahTracker.first',f);}return Math.max(1,Math.round((today-kd(f))/864e5)+1);}
+  function qStats(){var ck=DV+'|'+key(today);if(QS&&QS.k===ck)return QS;
+    var o={k:ck,pray:0,jam:0,perf:0,fajr:0,asr:0,isha:0,ont:0,pts:0,ms:0,db:0,str:0};
+    Object.keys(data).forEach(function(dk){var d=data[dk];P.forEach(function(p){var v=d[p[0]];if(v&&v!=='m'){o.pray++;if(v==='j')o.jam++;if(v==='j'||v==='t')o.ont++;if(p[0]==='fajr')o.fajr++;if(p[0]==='asr')o.asr++;if(p[0]==='isha')o.isha++;}});
+      if(done(dk)===5)o.perf++;o.pts+=score(dk);missionsFor(kd(dk)).forEach(function(m){if(m.ok(d)){o.ms++;o.db+=MW[m.lvl];}});});
+    o.str=bestStreak('all');var du=daysUsed();o.qb=0;QD.forEach(function(q){if(du>=q.u+1&&o[q.ty]>=q.n)o.qb+=QW[q.w];});QS=o;return o;}
+  function checkQuests(ann){var du=daysUsed(),S=qStats(),cur=QD.filter(function(q){return du>=q.u+1&&S[q.ty]>=q.n;}).map(function(q){return q.id;}),old=null;
+    try{old=JSON.parse(localStorage.getItem('salahTracker.qd')||'null');}catch(e){}var first=!Array.isArray(old);if(first)old=[];
+    var nw=cur.filter(function(i){return old.indexOf(i)<0;});if(nw.length||first)sv('salahTracker.qd',JSON.stringify(old.concat(nw)));
+    if(ann&&!first)nw.forEach(function(id,i){var q=QD.filter(function(x){return x.id===id;})[0];setTimeout(function(){toast(QI[q.ty],t('qd_got').replace('{p}',QW[q.w]),t('qt_'+q.ty).replace('{n}',q.n),4200);confetti(innerWidth/2,innerHeight*.4,80,2.4);if(soundOn)lvlSound();},900+i*2000);});
+    if(curTab===2)renderMissTab();}
+  function renderMissTab(){var tt=total(),x=xpInfo(tt),pc=x.to===null?100:Math.round((x.p-x.from)/(x.to-x.from)*100);
+    $('mLv').textContent=x.l+1;$('mRing').style.setProperty('--pc',pc+'%');$('mName').textContent=t('lvl')+' '+(x.l+1)+' · '+lvName(x.l);$('mXp').textContent=x.p+' XP';
+    $('mNext').textContent=x.to===null?t('mq_max'):t('mq_next').replace('{x}',x.to-x.p).replace('{l}',x.l+2);
+    renderMs();renderWk();renderXP();
+    var du=daysUsed(),S=qStats(),act=[],lk=[],dn=[];QD.forEach(function(q){var pr=Math.min(S[q.ty],q.n);if(du<q.u+1)lk.push(q);else if(S[q.ty]>=q.n)dn.push(q);else act.push(q);});
+    act.sort(function(a,b){return S[b.ty]/b.n-S[a.ty]/a.n;});lk.sort(function(a,b){return a.u-b.u;});
+    var row=function(q,st){var pr=Math.min(S[q.ty],q.n),ttl=t('qt_'+q.ty).replace('{n}',q.n);
+      return '<div class="q '+st+'"><i class="qi">'+(st==='lock'?'🔒':QI[q.ty])+'</i><div class="qm"><b>'+ttl+'</b>'+(st==='lock'?'<small>'+t('qs_locked').replace('{d}',q.u+1).replace('{n}',q.u+1-du)+'</small>':'<div class="xpbar"><i style="width:'+Math.round(pr/q.n*100)+'%"></i></div><small>'+pr+' / '+q.n+(st==='dn'?' · '+t('qs_done'):'')+'</small>')+'</div><em class="'+(q.w==='epic'?'epic':'')+'">+'+QW[q.w]+'</em></div>';};
+    var h=act.map(function(q){return row(q,'on');}).join('')+lk.slice(0,4).map(function(q){return row(q,'lock');}).join('');
+    if(lk.length>4)h+='<p class="note" style="text-align:center">'+t('qs_more').replace('{n}',lk.length-4)+'</p>';h+=dn.map(function(q){return row(q,'dn');}).join('');
+    $('qList').innerHTML=h;$('qsCnt').textContent=dn.length+' / '+QD.length;
+    var lv='',perks={1:'royal',2:'ocean',3:'desert',4:'rose'};
+    LVT.forEach(function(th,i){var st=i<x.l?'on':i===x.l?'on cur':'off';lv+='<div class="lvr '+st+'"><i class="qi">'+(i+1)+'</i><div><b>'+t('lv'+(i+1))+'</b><small>'+th+' XP'+(perks[i]?' · 🎨 '+t('lv_unlock').replace('{t}',t(THN[perks[i]])):'')+'</small></div><em>'+(i===x.l?t('lv_cur'):i<x.l?'✓':'🔒')+'</em></div>';});
+    $('lvList').innerHTML=lv;}
+  function checkMs(ann){var k=key(today),dd=day(k),L=missionsFor(today),raw=null,f=null;try{raw=JSON.parse(localStorage.getItem('salahTracker.mdone')||'null');f=localStorage.getItem('salahTracker.msd');}catch(e){}
+    var st=(raw&&raw.k===k)?raw.ids:[],got=L.filter(function(m){return m.ok(dd)&&st.indexOf(m.id)<0;});
+    if(got.length){sv('salahTracker.mdone',JSON.stringify({k:k,ids:st.concat(got.map(function(m){return m.id;}))}));
+      if(ann)got.forEach(function(m,i){setTimeout(function(){toast('🎯',t('mt_got').replace('{p}',MW[m.lvl]),t(m.id),3200);if(soundOn)tone(880,0,.2,'sine',.2);},500+i*1500);});}
+    if(L.every(function(m){return m.ok(dd);})&&f!==k){sv('salahTracker.msd',k);if(ann){setTimeout(function(){toast('🏅',t('ms_done'),'',4200);confetti(innerWidth/2,innerHeight*.45,100,2.8);if(soundOn)lvlSound();},900);}}}
+  function lvNow(){return xpInfo(total()).l+1;}
+  segClick('thSeg',function(b){var th=b.dataset.th;if(THL[th]&&lvNow()<THL[th]){toast('🔒',t(THN[th]),t('th_lock').replace('{l}',THL[th]));return;}
+    TH=th;sv('salahTracker.theme',TH);document.documentElement.setAttribute('data-theme',TH);setMeta();refreshExtra();});
+  tick();setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
